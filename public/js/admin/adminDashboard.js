@@ -45,7 +45,7 @@ const layout = {
 // search tables
 let searchTimer;
 const tableBody = document.getElementById("approvalTableBody");
-const unTableBody = document.getElementById("unverifiedTableBody");
+// const unTableBody = document.getElementById("unverifiedTableBody");
 const allStudentBody = document.getElementById("allStudentBody");
 const allSupervisorBody = document.getElementById("allSupervisorBody");
 const activityLogBody = document.getElementById("activityLogTableBody");
@@ -76,9 +76,9 @@ const studentApplicationReject = document.getElementById("student-application-re
 // const studentApplicationRejectBtn = document.getElementById("student-application-reject-btn");
 // const studentApplicationRejectClose = document.getElementById("closeStudentRejectModal");
 
-const allUnverified = document.getElementById("all-unverified-modal");
-const allUnverifiedBtn = document.getElementById("viewAllUnverifiedBtn");
-const allUnverifiedClose = document.getElementById("closeAllUnverifiedModal");
+// const allUnverified = document.getElementById("all-unverified-modal");
+// const allUnverifiedBtn = document.getElementById("viewAllUnverifiedBtn");
+// const allUnverifiedClose = document.getElementById("closeAllUnverifiedModal");
 
 const allSupervisor = document.getElementById("all-supervisor-modal");
 const allSupervisorBtn = document.getElementById("viewAllSupervisorBtn");
@@ -287,10 +287,10 @@ function viewUser(studentID, source) {
         allStudent.classList.remove("show");
         studentApplicationView.classList.add("show");
     }
-    if(source === "UnverifiedStudent"){
-        allUnverified.classList.remove("show");
-        studentApplicationView.classList.add("show");
-    }
+    // if(source === "UnverifiedStudent"){
+    //     allUnverified.classList.remove("show");
+    //     studentApplicationView.classList.add("show");
+    // }
     if(source === "supervisorView"){
         superAssignedView.classList.remove("show");
         studentApplicationView.classList.add("show");
@@ -692,10 +692,12 @@ function closeModal() {
     if (previousModal === "allStudent") {
         allStudent.classList.add("show");
         overlay.classList.add("show");
-    } else if(previousModal === "UnverifiedStudent") {
-        allUnverified.classList.add("show");
-        overlay.classList.add("show");
-    }else if(previousModal === "supervisorView"){
+    } 
+    // else if(previousModal === "UnverifiedStudent") {
+    //     allUnverified.classList.add("show");
+    //     overlay.classList.add("show");
+    // }
+    else if(previousModal === "supervisorView"){
         superView.classList.add("show");
         overlay.classList.add("show");
 
@@ -2487,7 +2489,7 @@ overlay.addEventListener('click', () => {
     superCreate.classList.remove("show");
     studentApplicationReject.classList.remove("show");
      allSupervisor.classList.remove("show");
-      allUnverified.classList.remove("show");
+    //   allUnverified.classList.remove("show");
       AssignStudent.classList.remove("show");
       superView.classList.remove("show");
       ojtSetup.classList.remove("show")
@@ -2523,16 +2525,16 @@ allStudentClose.addEventListener("click", () => {
 
 });
 
-allUnverifiedBtn.addEventListener("click", () => {
-    overlay.classList.add("show");
+// allUnverifiedBtn.addEventListener("click", () => {
+//     overlay.classList.add("show");
 
-    allUnverified.classList.add("show");
-});
+//     allUnverified.classList.add("show");
+// });
 
-allUnverifiedClose.addEventListener("click", () => {
-    overlay.classList.remove("show");
-    allUnverified.classList.remove("show");
-});
+// allUnverifiedClose.addEventListener("click", () => {
+//     overlay.classList.remove("show");
+//     allUnverified.classList.remove("show");
+// });
 
 allSupervisorBtn.addEventListener("click", () => {
     overlay.classList.add("show");
@@ -2815,39 +2817,39 @@ document.getElementById("allSupervisorSearch").addEventListener("keyup", functio
     }, 300);
 });
 
-document.getElementById("allUnverifiedSearch").addEventListener("keyup", function () {
-    clearTimeout(searchTimer);
+// document.getElementById("allUnverifiedSearch").addEventListener("keyup", function () {
+//     clearTimeout(searchTimer);
 
-    let value = this.value;
+//     let value = this.value;
 
-    searchTimer = setTimeout(() => {
+//     searchTimer = setTimeout(() => {
 
-        unTableBody.classList.add("fade-out");
+//         unTableBody.classList.add("fade-out");
 
-        fetch("functions/searchAllStudent.php", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: "search=" + encodeURIComponent(value)+"&status=NOTVERIFIED"
-        })
-        .then(res => res.text())
-        .then(data => {
-            setTimeout(() => {
-                unTableBody.innerHTML = data;
+//         fetch("functions/searchAllStudent.php", {
+//             method: "POST",
+//             headers: {
+//                 "Content-Type": "application/x-www-form-urlencoded"
+//             },
+//             body: "search=" + encodeURIComponent(value)+"&status=NOTVERIFIED"
+//         })
+//         .then(res => res.text())
+//         .then(data => {
+//             setTimeout(() => {
+//                 unTableBody.innerHTML = data;
 
-                unTableBody.classList.remove("fade-out");
-                unTableBody.classList.add("fade-in");
+//                 unTableBody.classList.remove("fade-out");
+//                 unTableBody.classList.add("fade-in");
 
-                setTimeout(() => {
-                    unTableBody.classList.remove("fade-in");
-                }, 200);
+//                 setTimeout(() => {
+//                     unTableBody.classList.remove("fade-in");
+//                 }, 200);
 
-            }, 200);
-        });
+//             }, 200);
+//         });
 
-    }, 300);
-});
+//     }, 300);
+// });
 
 // activity log search
 document.addEventListener("DOMContentLoaded", function () {

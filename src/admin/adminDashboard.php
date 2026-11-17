@@ -98,7 +98,7 @@ if ($_SESSION['role'] !== "ADMIN") {
             <div id="overlay" class="overlay"></div>
 
             <!-- unverified accounts -->
-            <div class="all-unverified-modal" id="all-unverified-modal">
+            <!-- <div class="all-unverified-modal" id="all-unverified-modal">
                 <div class="modal-header">
                     <h3>Unverified Students</h3>
                     <button id="closeAllUnverifiedModal" class="modal-close">&times;</button>
@@ -125,13 +125,13 @@ if ($_SESSION['role'] !== "ADMIN") {
 
                         <tbody id="unverifiedTableBody">
                             <?php
-                            $search = $_POST['search'] ?? '';
-                            echo renderStudentTable($conn, 'student', 'NOT VERIFIED', $search);
+                            // $search = $_POST['search'] ?? '';
+                            // echo renderStudentTable($conn, 'student', 'NOT VERIFIED', $search);
                             ?>
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </div> -->
 
             <!-- supervisor accounts -->
             <div class="all-supervisor-modal" id="all-supervisor-modal">
@@ -1400,6 +1400,7 @@ if ($_SESSION['role'] !== "ADMIN") {
             </section>
 
             <!-- application approvals -->
+             <!-- inigo joints -->
             <section class="admin-approval" id="admin-approval">
 
                 <div class="user-management">
@@ -1429,10 +1430,10 @@ if ($_SESSION['role'] !== "ADMIN") {
                 <div class="approval-grid">
 
                     <!-- Unverified Students -->
-                    <div class="approval-card unverified-student">
+                    <!-- <div class="approval-card unverified-student">
                         <h3>Unverified Students</h3>
                         <button class="view-btn" id="viewAllUnverifiedBtn">View All Unverified Students</button>
-                    </div>
+                    </div> -->
 
                     <!-- All Students -->
                     <div class="approval-card student">
@@ -1447,6 +1448,11 @@ if ($_SESSION['role'] !== "ADMIN") {
                     </div>
 
                 </div>
+
+
+                <!-- supervisors -->
+
+                <!-- all students -->
 
                 <!-- pendings -->
                 <div id="approvalTableContainer" style="margin-top:20px;">
@@ -1762,6 +1768,7 @@ if ($_SESSION['role'] !== "ADMIN") {
 
                 </div>
 
+                <!-- inigo joints -->
             <div class="table-view show" id="attendance-records">
 
                 <div class="table-switcher">
@@ -1772,7 +1779,7 @@ if ($_SESSION['role'] !== "ADMIN") {
                         <button type="button" class="tab-btn" data-tab="manual" onclick="showManualAttendance()">
                             Lost Card Alerts
                         </button>
-                    </div>
+                </div>
 
 
                 <div class="top-bar">

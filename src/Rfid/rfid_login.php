@@ -19,7 +19,6 @@ function respond(string $msg): void
     exit();
 }
 
-
 $nowTs        = time();
 $nowDt        = date('Y-m-d H:i:s', $nowTs);
 $today        = date('Y-m-d', $nowTs);
@@ -95,7 +94,6 @@ $dayLabel       = $calEvent['label'] ?? null;
 if ($dayType === 'NO_WORK') {
     respond("Today is marked as a no-work day" . ($dayLabel ? " ({$dayLabel})" : "") . ". Attendance scanning is disabled.");
 }
-
 
 $progressCheck = $conn->prepare("
     SELECT completion_status FROM student_progress WHERE studentID = ? LIMIT 1
