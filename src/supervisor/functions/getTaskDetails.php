@@ -5,32 +5,18 @@ require_once("../../Shared/kapstongConnection.php");
 $taskID = $_GET['taskID'] ?? '';
 
 if (empty($taskID)) {
-    echo json_encode([
-        "status" => "error",
-        "message" => "No task selected"
-    ]);
+    echo json_encode(["status" => "error", "message" => "No task selected"]);
     exit;
 }
 
-$sql = "
-    SELECT 
-        taskID,
-        title,
-        description,
-        due_date,
-        priority
+$stmt = $conn->prepare("
+    SELECT taskID, title, description, due_date, priority, attachment_name
     FROM student_tasks
-    WHERE taskID = '$taskID'
+    WHERE taskID = ?
     LIMIT 1
-";
+");
+$stmt->bind_param("i", $taskID);
+$stmt->execute();
+$task = $stmt->get_result()->fetch_assoc();
 
-$result = $conn->query($sql);
-
-if ($result && $result->num_rows > 0) {
-    echo json_encode($result->fetch_assoc());
-} else {
-    echo json_encode([
-        "status" => "error",
-        "message" => "Task not found"
-    ]);
-}
+echo json_encode($task ?: ["status" => "error", "message" => "Task not found"]);

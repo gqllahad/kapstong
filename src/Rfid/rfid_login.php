@@ -7,8 +7,12 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once("../auth/auth_guard.php");
 require_once("../Shared/kapstongConnection.php");
 require_once("../Shared/functions.php");
+require_once("../Shared/kiosk_auth.php");
 
-requireRole(['ADMIN', 'supervisor']);
+$kioskID = getKioskID($conn);
+if ($kioskID === null) {
+    requireRole(['ADMIN', 'supervisor']); 
+}
 
 date_default_timezone_set('Asia/Manila');
 
@@ -18,6 +22,7 @@ function respond(string $msg): void
     echo $msg;
     exit();
 }
+
 
 $nowTs        = time();
 $nowDt        = date('Y-m-d H:i:s', $nowTs);
@@ -30,15 +35,13 @@ $lateGraceMinutes     = (int) getAttendanceSetting($conn, 'late_threshold_minute
 $timeOutMorningTime   = getAttendanceSetting($conn, 'morning_time_out', '12:00:00');
 $timeInAfternoonTime  = getAttendanceSetting($conn, 'afternoon_time_in', '13:00:00');
 $timeOutAfternoonTime = getAttendanceSetting($conn, 'afternoon_time_out', '17:00:00');
-$MIN_WORK_MINUTES     = (int) getAttendanceSetting($conn, 'minimum_work_minutes', 5);
+$MIN_WORK_MINUTES     = (int) getAttendanceSetting($conn, 'minimum_work_minutes', 10);
 $MAX_HOURS_PER_DAY    = (int) getAttendanceSetting($conn, 'max_hours_per_day', 8);
 $lunchBreakTime       = (int) getAttendanceSetting($conn, 'lunch_break_minutes', 60);
+$amTimeOut = getAttendanceSetting($conn, 'am_time_out', '12:00:00');
 
-// Late cutoff 
-$lateTime = date("H:i:s", strtotime($timeInStart . " +{$lateGraceMinutes} minutes"));
-
-$role    = $_SESSION['role'];
-$superID = $_SESSION['superID'] ?? null;
+$role    = $kioskID !== null ? 'kiosk' : $_SESSION['role'];
+$superID = $kioskID !== null ? null : ($_SESSION['superID'] ?? null);
 
 if (!isset($_POST['rfid'])) {
     respond("Invalid scan action!");
@@ -65,6 +68,28 @@ if ($result->num_rows == 0) {
 
 $user      = $result->fetch_assoc();
 $studentID = $user['studentID'];
+
+$shiftStmt = $conn->prepare("SELECT shift_type FROM student_progress WHERE studentID = ? LIMIT 1");
+$shiftStmt->bind_param("s", $studentID);
+$shiftStmt->execute();
+$shift = $shiftStmt->get_result()->fetch_column() ?: 'FULL';
+
+$halfCap = (int) getAttendanceSetting($conn, 'max_hours_half_day', 4);
+
+if ($shift === 'AM') {
+    $inStart = $timeInStart;          $outTime = $amTimeOut;
+    $hasLunch = false;                $maxHours = $halfCap;
+    
+} elseif ($shift === 'PM') {
+    $inStart = $timeInAfternoonTime;  $outTime = $timeOutAfternoonTime;
+    $hasLunch = false;                $maxHours = $halfCap;
+} else {
+    $inStart = $timeInStart;          $outTime = $timeOutAfternoonTime;
+    $hasLunch = true;                 $maxHours = $MAX_HOURS_PER_DAY;
+}
+
+
+$lateTime = date("H:i:s", strtotime($inStart . " +{$lateGraceMinutes} minutes"));
 
 $ownerStmt = $conn->prepare("
     SELECT superID FROM student_supervisor
@@ -135,14 +160,13 @@ $state = $row['current_state'] ?? 'NONE';
 /* TIME IN  */
 if (!$row) {
 
-    if ($current_time < $timeInStart) {
-        respond("Too early. Time-in opens at " . date('h:i A', strtotime($timeInStart)) . ".");
+    if ($current_time < $inStart) {
+        respond("Too early. Time-in opens at " . date('h:i A', strtotime($inStart)) . ".");
     }
 
-    if ($current_time >= $timeOutAfternoonTime) {
+    if ($current_time >= $outTime) {
         respond("Time-in is closed for today.");
     }
-
     $lateMinutes = 0;
 
     if ($current_time > $lateTime) {
@@ -162,11 +186,11 @@ if (!$row) {
         $stmtIn = $conn->prepare("
             INSERT INTO attendance_logs (
                 studentID, rfid_uid, log_date, first_time_in,
-                status, late_minutes, remarks, current_state
+                status, late_minutes, remarks, current_state, kiosk_id
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'WORKING')
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'WORKING', ?)
         ");
-        $stmtIn->bind_param("sssssis", $studentID, $rfid, $today, $nowDt, $attStatus, $lateMinutes, $remarks);
+        $stmtIn->bind_param("sssssisi", $studentID, $rfid, $today, $nowDt, $attStatus, $lateMinutes, $remarks, $kioskID);
         try {
             $stmtIn->execute();
 
@@ -189,7 +213,7 @@ if (!$row) {
 
 /* FINAL TIME OUT  */
 if (in_array($state, ['WORKING', 'LUNCH_BREAK'], true)
-    && $current_time >= $timeOutAfternoonTime
+    && $current_time >= $outTime
     && !$row['final_time_out']) {
 
     $firstIn       = strtotime($row['first_time_in']);
@@ -221,8 +245,8 @@ if (in_array($state, ['WORKING', 'LUNCH_BREAK'], true)
 
     $totalHours = round(max($totalWorkedSeconds, 0) / 3600, 2);
 
-    if ($totalHours > $MAX_HOURS_PER_DAY) {
-        $totalHours = $MAX_HOURS_PER_DAY;
+    if ($totalHours > $maxHours) {
+        $totalHours = $maxHours;
     }
 
     $totalHours    = roundHoursWithThreshold($totalHours);
@@ -268,7 +292,7 @@ if (in_array($state, ['WORKING', 'LUNCH_BREAK'], true)
 }
 
 // start lunch
-if ($state === 'WORKING' && !$row['lunch_break_out']
+if ($hasLunch && $state === 'WORKING' && !$row['lunch_break_out']
     && $current_time >= $timeOutMorningTime && $current_time < $timeInAfternoonTime) {
 
     $remarks = "Started lunch break";
@@ -317,10 +341,10 @@ switch ($state) {
     case 'INCOMPLETE':
         respond("Today's attendance is marked incomplete. Contact your supervisor.");
     case 'WORKING':
-        if (!$row['lunch_break_out'] && $current_time < $timeOutMorningTime) {
+        if ($hasLunch && !$row['lunch_break_out'] && $current_time < $timeOutMorningTime) {
             respond("Too early for lunch. Lunch opens at " . date('h:i A', strtotime($timeOutMorningTime)) . ".");
         }
-        respond("Too early to time out. Allowed after " . date('h:i A', strtotime($timeOutAfternoonTime)) . ".");
+        respond("Too early to time out. Allowed after " . date('h:i A', strtotime($outTime)) . ".");
 }
 
 respond("Invalid scan action!");

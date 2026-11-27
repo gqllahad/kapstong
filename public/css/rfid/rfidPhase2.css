@@ -340,7 +340,6 @@ input#rfidInput:focus {
 
   background: var(--surface-card);
   color: var(--navy-50);
-  border-left: 1px solid var(--surface-border);
   box-shadow: -10px 0 40px rgba(0, 0, 0, 0.5);
 
   transition: right 0.4s var(--ease);

@@ -770,8 +770,33 @@ foreach ($nameParts as $part) {
                 </form>
             </div>
 
+
+            <div class="acknowledge-modal" id="acknowledge-modal">
+          
+                    <div class="ack-modal-header">
+                        <h3>Acknowledge time out</h3>
+                        <button id="closeAcknowledgeModal" class="modal-close">&times;</button>
+                    </div>
+
+                    <div class="ack-field">
+                        <label for="ackTime">Time out</label>
+                        <input type="time" id="ackTime">
+                    </div>
+
+                    <div class="ack-field">
+                        <label for="ackNote">Note <span>(optional)</span></label>
+                        <input type="text" id="ackNote" placeholder="Reason or remarks">
+                    </div>
+
+                    <div class="modal-actions">
+                        <button id="ackCancel" class="ack-btn ghost">Cancel</button>
+                        <button id="ackSave" class="ack-btn primary">Confirm</button>
+                    </div>
+               
+            </div>
+
             <!-- create task -->
-            <div class="create-task-container" id="create-task-container">
+            <!-- <div class="create-task-container" id="create-task-container">
                 <div class="modal-header">
                         <div>
                         <h3><i class="bi bi-plus-circle"></i> Create Task</h3>
@@ -869,10 +894,11 @@ foreach ($nameParts as $part) {
                         </div>
                     </div>
                 
-                </div><!-- /panel 1 -->
+                </div> -->
+                <!-- /panel 1 -->
 
                 <!-- <div class="divider"></div> -->
-
+<!-- 
                     <div class="ct-panel" data-panel="2" id="panel-2">
                 
                     <div class="form-group" style="margin-bottom:12px;" >
@@ -900,7 +926,7 @@ foreach ($nameParts as $part) {
                     <div class="list-box" id="taskStudentList">
                         <?php
                         $search = $_POST['search'] ?? '';
-                        echo renderTaskAssignStudentList($conn, $superID, $search);
+                         renderTaskAssignStudentList($conn, $superID, $search);
                         ?>
                     </div>
                 
@@ -922,11 +948,13 @@ foreach ($nameParts as $part) {
                                         </div>
                                     </div>
                 
-                    </div><!-- /panel 2 -->
+                    </div> -->
+                    <!-- /panel 2 -->
 
 
-                </form>
-            </div>
+                <!-- </form>
+            </div> -->
+           
 
             <!-- Edit  -->
             <div class="task-edit-container" id="task-edit-container">
@@ -1489,6 +1517,9 @@ foreach ($nameParts as $part) {
                         <button class="tab-btn" data-tab="calendar" onclick="showAttendanceCalendar()">
                             Attendance calendar
                         </button>
+                        <button class="tab-btn" data-tab="manual" onclick="showManualFunctions()">
+                            Attendance Settings
+                        </button>
                     </div>
 
                     <div class="top-bar">
@@ -1559,10 +1590,13 @@ foreach ($nameParts as $part) {
                 <div class="table-view" id="attendance-calendar">
                     <div class="table-switcher">
                         <button class="tab-btn" data-tab="attendance" onclick="showAttendanceTable()">
-                            Attendance logs
+                            Attendance Logs
                         </button>
                         <button class="tab-btn active" data-tab="calendar" onclick="showAttendanceCalendar()">
-                            Attendance calendar
+                            Attendance Calendar
+                        </button>
+                        <button class="tab-btn" data-tab="manual" onclick="showManualFunctions()">
+                            Attendance Settings
                         </button>
                     </div>
 
@@ -1596,7 +1630,53 @@ foreach ($nameParts as $part) {
                             <div id="calendarBody">
                             </div>
                         </div>
+                </div>
+                
+
+                <!-- manual/everything -->
+                <div class="table-view" id="manual-functions">
+                    <div class="table-switcher">
+                        <button class="tab-btn" data-tab="attendance" onclick="showAttendanceTable()">
+                            Attendance Logs
+                        </button>
+                        <button class="tab-btn active" data-tab="calendar" onclick="showAttendanceCalendar()">
+                            Attendance Calendar
+                        </button>
+                        <button class="tab-btn active" data-tab="manual" onclick="showManualFunctions()">
+                            Attendance Settings
+                        </button>
                     </div>
+
+                    <div class="top-bar">
+                        <div class="top-header">
+                            <h3 class="table-title">Forgot Time-out</h3>
+                            <p>Unclosed shifts from prior sessions awaiting supervisor resolution</p>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student Details</th>
+                                    <th>Date</th>
+                                    <th>Time in</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="manualFunctionBody">
+                                <?php
+                                    echo renderIncompleteLogs($conn, $superID);
+                                ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+
             </section>
 
             <!-- reports evaluation -->
@@ -1606,8 +1686,11 @@ foreach ($nameParts as $part) {
                     <p>Monitor Students reports and evaluations.</p>
                 </div>
 
-
+                <!-- pending -->
+                <!-- finished -->
+                <!-- Not finished -->
                 <div class="table-view show" id="evaluation-table">
+                
                     <div class="top-bar">
 
                         <div class="top-header">
@@ -1779,7 +1862,7 @@ foreach ($nameParts as $part) {
             </footer>
 
 
-                                <!-- DRAWER -->
+    <!-- DRAWER -->
     <div class="feed-backdrop" id="feedBackdrop" onclick="closeFeed()"></div>
 
     <aside class="feed-drawer" id="feedDrawer" aria-hidden="true">
@@ -1865,25 +1948,107 @@ foreach ($nameParts as $part) {
         </div>
     </aside>
 
+     <aside class="ct-drawer" id="create-task-container" aria-hidden="true" aria-label="Create tasks">
 
+                <header class="ctd-head">
+                    <div class="ctd-ico"><i class="bi bi-plus-circle"></i></div>
+                    <div class="ctd-titles">
+                        <h3>Create Tasks <span class="ctd-pill" id="ctdCount">1 queued</span></h3>
+                        <p>Create multiple tasks in one go and assign students together or individually</p>
+                    </div>
+                    <button type="button" class="ctd-close" id="ctdClose" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+                </header>
 
+                <form id="createTaskForm" class="ctd-form" novalidate>
+                    <div class="ctd-body">
 
+                        <section class="ctd-guide" id="ctdGuide">
+                            <button type="button" class="ctd-guide-head" id="ctdGuideToggle">
+                                <i class="bi bi-lightbulb"></i>
+                                <span>Task guidelines &amp; quick templates</span>
+                                <i class="bi bi-chevron-down ctd-chev"></i>
+                            </button>
+                            <div class="ctd-guide-body"><div>
+                                <ul class="ctd-tips">
+                                    <li><i class="bi bi-check2"></i> Be specific — state exactly what the student must submit</li>
+                                    <li><i class="bi bi-check2"></i> Include the expected output (PDF, report, screenshot)</li>
+                                    <li><i class="bi bi-check2"></i> Use action words: Create, Submit, Prepare, Develop</li>
+                                    <li><i class="bi bi-check2"></i> Set realistic deadlines based on workload</li>
+                                </ul>
+                                <div class="ctd-chips" id="ctdTemplates"></div>
+                            </div></div>
+                        </section>
 
+                        <div class="ctd-label-row">
+                            <span class="ctd-label">Task queue</span>
+                            <span class="ctd-hint-top">Fields marked Required must be filled</span>
+                        </div>
 
+                        <div class="ctd-queue" id="ctdQueue"></div>
 
+                        <button type="button" class="ctd-add" id="ctdAdd">
+                            <i class="bi bi-plus-lg"></i> Add another task
+                        </button>
 
+                        <section class="ctd-assign" id="ctdAssign">
+                            <div class="ctd-label-row">
+                                <span class="ctd-label"><i class="bi bi-people"></i> Assign students <span class="ctd-req">Required</span></span>
+                                <div class="ctd-seg" id="ctdMode">
+                                    <button type="button" class="on" data-mode="all">Apply to all tasks</button>
+                                    <button type="button" data-mode="custom">Custom per task</button>
+                                </div>
+                            </div>
 
+                            <div class="ctd-targets" id="ctdTargets" hidden></div>
 
+                            <div class="ct-search-wrap">
+                                <div class="ct-search">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" id="taskStudentSearch" placeholder="Search by name, ID, course, or year level…" autocomplete="off">
+                                </div>
+                            </div>
+
+                            <div class="ct-sel-bar">
+                                <div class="ct-sel-count">
+                                    <span>Selected:</span>
+                                    <span class="ct-sel-badge" id="selBadge">0</span>
+                                </div>
+                                <button type="button" class="ct-clear-sel" id="clearSel">Clear all</button>
+                            </div>
+
+                            <div class="list-box" id="taskStudentList">
+                                <?php
+                                $search = $_POST['search'] ?? '';
+                                echo renderTaskAssignStudentList($conn, $superID, $search);
+                                ?>
+                            </div>
+
+                            <input type="hidden" id="superID" value="<?= $superID ?>">
+                        </section>
+
+                    </div>
+
+                    <footer class="ctd-foot">
+                        <div class="ctd-sum">
+                            <strong id="ctdSumMain">1 task · 0 students</strong>
+                            <span id="ctdSumSub">Assignees applied to all tasks</span>
+                        </div>
+                        <button type="button" class="ctd-btn ghost" id="ctdCancel">Cancel</button>
+                        <button type="submit" class="ctd-btn primary" id="ctdSubmit">
+                            <i class="bi bi-send"></i> <span id="ctdSubmitText">Create 1 Task</span>
+                        </button>
+                    </footer>
+                </form>
+
+            </aside>
 
 
         </main>
 
     </div>
 
-
-    
-
 </body>
+
 <script>
     window.forceChangePassword = <?= json_encode($forceChange) ?>;
     window.currentSuperID = <?= json_encode($superID); ?>;
@@ -1916,12 +2081,15 @@ foreach ($nameParts as $part) {
 
             if (countdownValue <= 0) {
                 clearInterval(countdownTimer);
-                
+                clearTimeout(inactivityTimer);
+
                 localStorage.setItem('logout-event', Date.now());
-                window.location.href = "../Session/logoutPhase.php";
+
+                window.location.replace("../Session/logoutPhase.php");
             }
 
-        }, 1000);
+
+        }, 1200000);
     }
 
     function resetTimer() {
@@ -1934,7 +2102,7 @@ foreach ($nameParts as $part) {
 
         inactivityTimer = setTimeout(() => {
             startCountdown();
-        }, 600000);
+        }, 1200000);
     }
 
     function stayLoggedIn() {

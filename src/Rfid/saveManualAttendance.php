@@ -8,6 +8,8 @@ requireRole(['ADMIN', 'supervisor']);
 
 header('Content-Type: application/json');
 
+date_default_timezone_set('Asia/Manila');
+
 function respond($success, $message) {
     echo json_encode(['success' => $success, 'message' => $message]);
     exit;
@@ -36,6 +38,14 @@ if (!in_array($status, $allowedStatuses)) {
 
 if (!$userID) {
     respond(false, 'Session not found. Please log in again.');
+}
+
+$d = DateTime::createFromFormat('Y-m-d', $date);
+if (!$d || $d->format('Y-m-d') !== $date) {
+    respond(false, 'Invalid date.');
+}
+if ($date > date('Y-m-d') || $date < date('Y-m-d', strtotime('-10 days'))) {
+    respond(false, 'Date must be within the last 10 days.');
 }
 
 if ($role === 'supervisor') {
@@ -82,7 +92,7 @@ if ($workedSeconds < 0) {
     respond(false, 'Break duration exceeds total time worked.');
 }
 
-$maxPerDay  = (int) getAttendanceSetting($conn, 'max_hours_per_day', 8);
+$maxPerDay = getDailyHourCap($conn, $studentID);
 $totalHours = roundHoursWithThreshold(min(round($workedSeconds / 3600, 2), $maxPerDay));
 
 $ownerStmt = $conn->prepare("SELECT superID FROM student_supervisor WHERE studentID = ? AND status = 'ACTIVE' LIMIT 1");
@@ -91,13 +101,18 @@ $ownerStmt->execute();
 $studentSuperID = (int)($ownerStmt->get_result()->fetch_column() ?: 0);
 
 $calStmt = $conn->prepare("
-    SELECT hour_multiplier FROM calendar_events
+    SELECT type, label, hour_multiplier FROM calendar_events
     WHERE event_date = ? AND superID IN (?, 0) AND studentID IN (?, '')
     ORDER BY (studentID <> '') DESC, superID DESC LIMIT 1
 ");
 $calStmt->bind_param("sis", $date, $studentSuperID, $studentID);
 $calStmt->execute();
 $cal = $calStmt->get_result()->fetch_assoc();
+
+if ($cal && $cal['type'] === 'NO_WORK') {
+    respond(false, 'That date is marked as a no-work day' . ($cal['label'] ? " ({$cal['label']})" : '') . '. Manual attendance is not allowed.');
+}
+
 $hourMultiplier = $cal ? (float)$cal['hour_multiplier'] : 1.0;
 
 $pg = $conn->prepare("SELECT COALESCE(completed_hours,0) AS done, required_hours, completion_status FROM student_progress WHERE studentID = ?");

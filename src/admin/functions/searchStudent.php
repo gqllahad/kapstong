@@ -6,7 +6,7 @@ require_once("../../Shared/functions.php");
 $search = $_POST['search'] ?? '';
 $type = 'student';
 
-echo renderApprovalTable($conn, $type, 'PENDING', $search);
+echo renderApprovalTable($conn, 'PENDING', $search);
 
 // function renderApprovalTable($conn, $type, $status, $search = '')
 // {

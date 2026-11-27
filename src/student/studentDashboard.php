@@ -1189,10 +1189,14 @@ foreach ($nameParts as $part) {
 
             if (countdownValue <= 0) {
                 clearInterval(countdownTimer);
-                window.location.href = "../Session/logoutPhase.php";
+                clearTimeout(inactivityTimer);
+
+                localStorage.setItem('logout-event', Date.now());
+
+                window.location.replace("../Session/logoutPhase.php");
             }
 
-        }, 1000);
+        }, 1200000);
     }
 
     function resetTimer() {
@@ -1205,7 +1209,7 @@ foreach ($nameParts as $part) {
 
         inactivityTimer = setTimeout(() => {
             startCountdown();
-        }, 600000);
+        }, 1200000);
     }
 
     function stayLoggedIn() {

@@ -8,6 +8,11 @@ $rfid = $_POST['rfid'] ?? null;
 $no_rfid = $_POST['no_rfid'] ?? null;
 $message = '';
 
+$shiftType = strtoupper(trim($_POST['shift_type'] ?? 'FULL'));
+if (!in_array($shiftType, ['FULL', 'AM', 'PM'], true)) {
+    $shiftType = 'FULL';
+}
+
 
 if (!$studentID) {
     exit("Invalid student");
@@ -97,23 +102,16 @@ $checkResult = $checkStmt->get_result();
 if ($checkResult->num_rows == 0) {
     $progressStmt = $conn->prepare("
         INSERT INTO student_progress
-            (studentID, settingID, required_hours, completed_hours, completion_status)
-        VALUES (?, ?, ?, 0, 'ONGOING')
+            (studentID, settingID, required_hours, completed_hours, completion_status, shift_type)
+        VALUES (?, ?, ?, 0, 'ONGOING', ?)
     ");
-    $progressStmt->bind_param("sii", $studentID, $settingID, $requiredHours);
+    $progressStmt->bind_param("siis", $studentID, $settingID, $requiredHours, $shiftType);
     $progressStmt->execute();
+}elseif (isset($_POST['shift_type'])) {
+    $shiftUpd = $conn->prepare("UPDATE student_progress SET shift_type = ? WHERE studentID = ?");
+    $shiftUpd->bind_param("ss", $shiftType, $studentID);
+    $shiftUpd->execute();
 }
 
     echo $message;
 
-// if (!empty($studentID)) {
-//     $userStmt = $conn->prepare("
-//     UPDATE users 
-//     SET isVerified = 'VERIFIED' 
-//     WHERE studentID = ?
-// ");
-//     $userStmt->bind_param("s", $studentID);
-//     $userStmt->execute();
-
-   
-// }

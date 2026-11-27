@@ -97,132 +97,17 @@ if ($_SESSION['role'] !== "ADMIN") {
 
             <div id="overlay" class="overlay"></div>
 
-            <!-- unverified accounts -->
-            <!-- <div class="all-unverified-modal" id="all-unverified-modal">
-                <div class="modal-header">
-                    <h3>Unverified Students</h3>
-                    <button id="closeAllUnverifiedModal" class="modal-close">&times;</button>
+            <!-- confirm count -->
+             <div class="confirm-modal" id="confirmModal">
+                <div class="final-modal-header">
+                    <h3 id="confirmTitle"></h3>
                 </div>
-
-                <div class="search-container">
-                    <i class="bi bi-search search-icon"></i>
-                    <input type="text" id="allUnverifiedSearch"
-                        placeholder="Search by ID, Name, OR Email">
-                </div>
-
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Student ID</th>
-                                <th>Name</th>
-                                <th>Course</th>
-                                <th>Program Type</th>
-                                <th>Status</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="unverifiedTableBody">
-                            <?php
-                            // $search = $_POST['search'] ?? '';
-                            // echo renderStudentTable($conn, 'student', 'NOT VERIFIED', $search);
-                            ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div> -->
-
-            <!-- supervisor accounts -->
-            <div class="all-supervisor-modal" id="all-supervisor-modal">
-                <div class="modal-header">
-                    <h3>Supervisors</h3>
-
-                    <div class="header-actions">
-                        <!-- <button id="downloadAllSupervisorBtn" class="download-btn">
-                            <i class="bi bi-download"></i>
-                            Download All
-                        </button> -->
-
-                        <button id="closeAllSupervisorModal" class="modal-close">&times;</button>
-                    </div>
-                </div>
-
-                <div class="search-container">
-                    <i class="bi bi-search search-icon"></i>
-                    <input type="text" id="allSupervisorSearch"
-                        placeholder="Search by ID, Name, OR Email">
-                </div>
-
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Supervisor ID</th>
-                                <th>Name</th>
-                                <th>Mobile Number</th>
-                                <th>Handled Course</th>
-                                <th>Company Name</th>
-                                <th>Position</th>
-                                <th>Date Joined</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="allSupervisorBody">
-                            <?php
-                            $search = $_POST['search'] ?? '';
-                            echo renderSupervisorTable($conn, $search);
-                            ?>
-                        </tbody>
-                    </table>
+                <p id="confirmText"></p>
+                <div class="modal-actions">
+                    <button id="confirmCancel">Cancel</button>
+                    <button id="confirmOk">Confirm</button>
                 </div>
             </div>
-
-            <!-- student accounts -->
-            <div class="all-student-modal" id="all-student-modal">
-                <div class="modal-header">
-                    <h3>Students</h3>
-
-                    <div class="header-actions">
-                        <button id="downloadAllStudentBtn" class="download-btn">
-                            <i class="bi bi-download"></i>
-                            Download All
-                        </button>
-                        <button id="closeAllStudentModal" class="modal-close">&times;</button>
-                    </div>
-                </div>
-
-                <div class="search-container">
-                    <i class="bi bi-search search-icon"></i>
-                    <input type="text" id="allStudentSearch"
-                        placeholder="Search by ID, Name, OR Email">
-                </div>
-
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Student ID</th>
-                                <th>Name</th>
-                                <th>Course</th>
-                                <th>Program Type</th>
-                                <th>Status</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="allStudentBody">
-                            <?php
-                            $search = $_GET['approval_search'] ?? '';
-                            echo renderStudentTable($conn, 'student', 'VERIFIED', $search);
-                            ?>
-                        </tbody>
-                    </table>
-                </div>
-
-            </div>
-
 
             <!-- student rfid register -->
             <div class="rfid-register-modal" id="rfid-register-modal">
@@ -587,7 +472,7 @@ if ($_SESSION['role'] !== "ADMIN") {
 
                         <div class="form-group">
                             <label>End Date</label>
-                            <input type="date" id="edit_end_date">
+                            <input type="date" id="edit_end_date" readonly>
                         </div>
 
                         <div class="form-group">
@@ -649,7 +534,7 @@ if ($_SESSION['role'] !== "ADMIN") {
 
                         <div class="form-group">
                             <label>End Date</label>
-                            <input type="date" id="settingEnd">
+                            <input type="date" id="settingEnd" readonly>
                         </div>
 
                         <div class="form-group">
@@ -746,6 +631,8 @@ if ($_SESSION['role'] !== "ADMIN") {
                         <span class="text">Create Course</span>
                     </button>
                    
+
+                    <!-- joints -->
                     <div class="search-container">
 
                         <i class="bi bi-funnel search-icon"></i>
@@ -808,6 +695,11 @@ if ($_SESSION['role'] !== "ADMIN") {
                             <label>Department Code</label>
                             <input type="text" id="prg_department_code_create" placeholder="e.g. CCIS">
                         </div>
+
+                        <div class="form-group">
+                            <label>Default Hours per Day</label>
+                            <input type="number" id="prg_hours_create" value="8" min="1" max="12">
+                        </div>
                     </div>
 
                     <div class="form-group">
@@ -854,15 +746,10 @@ if ($_SESSION['role'] !== "ADMIN") {
                         </div>
 
                         <div class="form-group">
-                            <label for="morning_time_out">
-                                Morning Time Out
-                            </label>
-
-                            <input
-                                type="time"
-                                id="morning_time_out"
-                                name="morning_time_out">
+                            <label for="am_time_out">AM Shift Time Out (half-day)</label>
+                            <input type="time" id="am_time_out" name="am_time_out">
                         </div>
+        
                     </div>
 
                     <div class="time-row">
@@ -878,13 +765,14 @@ if ($_SESSION['role'] !== "ADMIN") {
                         </div>
                     </div>
 
-
                     <div class="time-row">
+
                         <div class="form-group">
-                            <label for="late_time">Late threshold</label>
-                            <input type="time" id="late_time" name="late_time">
+                            <label for="morning_time_out">Lunch Opens At</label>
+                            <input type="time" id="morning_time_out" name="morning_time_out">
                         </div>
 
+                       
                         <div class="form-group">
                             <label for="allowed_late_minutes">
                                 Allowed Late Minutes
@@ -918,7 +806,7 @@ if ($_SESSION['role'] !== "ADMIN") {
                 </div>
 
                 <div class="evaluation-body">
-                    <div class="current-eval-card">
+                    <div class="current-eval-card" id="currentEvalCard">
                         <?php echo renderActiveEvaluationCard($conn); ?>
                     </div>
 
@@ -1426,36 +1314,146 @@ if ($_SESSION['role'] !== "ADMIN") {
                     </div>
                 </div>
 
+                <!-- supervisors -->
+                 <div class="table-view" id="all-supervisor-modal">
 
-                <div class="approval-grid">
+                    <div class="table-switcher">
+                                <button type="button" class="tab-btn" data-tab="pending" onclick="showAllPendingStudents()" >
+                                    Pending Students
+                                </button>
+                                <button type="button" class="tab-btn" data-tab="allStudent" onclick="showAllStudents()">
+                                    All Students
+                                </button>
+                                <button type="button" class="tab-btn active" data-tab="allSupervisor" onclick="showAllSupervisor()">
+                                    All Supervisors
+                                </button>
+                        </div>
 
-                    <!-- Unverified Students -->
-                    <!-- <div class="approval-card unverified-student">
-                        <h3>Unverified Students</h3>
-                        <button class="view-btn" id="viewAllUnverifiedBtn">View All Unverified Students</button>
-                    </div> -->
 
-                    <!-- All Students -->
-                    <div class="approval-card student">
-                        <h3>All Students</h3>
-                        <button class="view-btn" id="viewAllStudentsBtn">View All Students</button>
+                    <div class="top-bar">
+                            <div class="top-header">
+                            <h3>Supervisors</h3>
+                        </div>
+
+                        <div class="search-container">
+                            <i class="bi bi-search search-icon"></i>
+                            <input type="text" id="allSupervisorSearch"
+                                placeholder="Search by ID, Name, OR Email">
+                        </div>
                     </div>
 
-                    <!-- All Supervisors -->
-                    <div class="approval-card supervisor">
-                        <h3>All Supervisors</h3>
-                        <button class="view-btn" id="viewAllSupervisorBtn">View All Supervisors</button>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Supervisor ID</th>
+                                    <th>Name</th>
+                                    <th>Mobile Number</th>
+                                    <th>Handled Course</th>
+                                    <th>Company Name</th>
+                                    <th>Position</th>
+                                    <th>Date Joined</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="allSupervisorBody">
+                                <?php
+                                $search = $_POST['search'] ?? '';
+                                echo renderSupervisorTable($conn, $search);
+                                ?>
+                            </tbody>
+                        </table>
                     </div>
 
                 </div>
 
-
-                <!-- supervisors -->
-
                 <!-- all students -->
+                <div class="table-view" id="all-student-modal">
+
+                    <div class="table-switcher">
+                            <button type="button" class="tab-btn" data-tab="pending" onclick="showAllPendingStudents()" >
+                                Pending Students
+                            </button>
+                            <button type="button" class="tab-btn active" data-tab="allStudent" onclick="showAllStudents()">
+                                All Students
+                            </button>
+                            <button type="button" class="tab-btn" data-tab="allSupervisor" onclick="showAllSupervisor()">
+                                All Supervisors
+                            </button>
+                    </div>
+
+                        <div class="top-bar">
+                            <div class="top-header">
+                                <h3>Students</h3>
+                                 <p>View, search, and manage all registered students.</p>
+                                  
+                            </div>
+                            
+
+                                <div class="top-controls">
+                                    <div class="search-container">
+                                        <i class="bi bi-search search-icon"></i>
+                                        <input type="text" id="allStudentSearch"
+                                            placeholder="Search by ID, Name, OR Email">
+                                    </div>
+
+                                    <div class="search-container">
+                                        <i class="bi bi-funnel search-icon"></i>
+                                        <select id="studentDepartmentFilter" onchange="loadAllStudents()">
+                                            <?php echo renderDepartmentOptions($conn); ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="top-actions">
+                                        <button id="downloadAllStudentBtn" class="download-btn">
+                                            <i class="bi bi-download"></i>
+                                            Download All
+                                        </button>
+                                    </div>
+                                </div>
+                         
+                        </div>
+
+                            <div class="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Student ID</th>
+                                            <th>Name</th>
+                                            <th>Course</th>
+                                            <th>Program Type</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody id="allStudentBody">
+                                        <?php
+                                        $search = $_GET['approval_search'] ?? '';
+                                        $department = $_GET['department'] ?? '';
+                                        echo renderStudentTable($conn, 'student', 'VERIFIED', $search, $department);
+                                        ?>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                </div>
 
                 <!-- pendings -->
-                <div id="approvalTableContainer" style="margin-top:20px;">
+                <div class="table-view show"  id="approvalTableContainer">
+
+                    <div class="table-switcher">
+                            <button type="button" class="tab-btn active" data-tab="pending" onclick="showAllPendingStudents()" >
+                                Pending Students
+                            </button>
+                            <button type="button" class="tab-btn" data-tab="allStudent" onclick="showAllStudents()">
+                                All Students
+                            </button>
+                            <button type="button" class="tab-btn" data-tab="allSupervisor" onclick="showAllSupervisor()">
+                                All Supervisors
+                            </button>
+                    </div>
 
                     <div class="top-bar">
 
@@ -1468,7 +1466,7 @@ if ($_SESSION['role'] !== "ADMIN") {
                             <div class="search-container">
                                 <i class="bi bi-search search-icon"></i>
                                 <input type="text" id="approvalSearch"
-                                    placeholder="Search by ID, Name, OR Email">
+                                    placeholder="Search by ID, and Name..">
                             </div>
                         </div>
 
@@ -1779,6 +1777,10 @@ if ($_SESSION['role'] !== "ADMIN") {
                         <button type="button" class="tab-btn" data-tab="manual" onclick="showManualAttendance()">
                             Lost Card Alerts
                         </button>
+
+                         <button type="button" class="tab-btn" data-tab="forget" onclick="showForgetAttendance()">
+                            Attendance Functions
+                        </button>
                 </div>
 
 
@@ -1881,6 +1883,10 @@ if ($_SESSION['role'] !== "ADMIN") {
                         <button type="button" class="tab-btn active" data-tab="manual" onclick="showManualAttendance()">
                             Lost Card Alerts
                         </button>
+
+                        <button type="button" class="tab-btn" data-tab="forget" onclick="showForgetAttendance()">
+                            Attendance Functions
+                        </button>
                 </div>
 
                 <div id="manualWatchlistBody">
@@ -1889,6 +1895,60 @@ if ($_SESSION['role'] !== "ADMIN") {
                     ?>
                 </div>
              </div>
+
+
+            <!-- manualFunctions -->
+
+
+            <div class="table-view" id="forget-attendance">
+                <div class="table-switcher">
+                        <button type="button" class="tab-btn" data-tab="attendance" onclick="showAttendanceRecords()" >
+                            Attendance Records
+                        </button>
+
+                        <button type="button" class="tab-btn" data-tab="manual" onclick="showManualAttendance()">
+                            Lost Card Alerts
+                        </button>
+
+                        <button type="button" class="tab-btn active" data-tab="forget" onclick="showForgetAttendance()">
+                            Attendance Functions
+                        </button>
+                </div>
+
+                <div class="top-bar">
+                    <div class="top-header">
+                        <h3 class="table-title">Forgot Time-out</h3>
+                        <p>Unclosed shifts from prior sessions awaiting supervisor resolution</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <tr>
+                                    <th>Student Details</th>
+                                    <th>Date</th>
+                                    <th>Time in</th>
+                                    <th>Time out</th>
+                                    <th>Status</th>
+                                    <th>Remarks</th>
+                                    <th>Action</th>
+                                </tr>
+                            </tr>
+                        </thead>
+
+                        <tbody id="manualFunctionBody">
+                            <?php
+                                echo renderIncompleteLogs($conn);
+                            ?>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+
 
             </section>
 
@@ -2058,13 +2118,16 @@ if ($_SESSION['role'] !== "ADMIN") {
 
             if (countdownValue <= 0) {
                 clearInterval(countdownTimer);
+                clearTimeout(inactivityTimer);
 
                 localStorage.setItem('logout-event', Date.now());
-                window.location.href = "../Session/logoutPhase.php";
+
+                window.location.replace("../Session/logoutPhase.php");
             }
 
-        }, 1000);
+        }, 1200000);
     }
+    
 
     function resetTimer() {
         if (warningActive) return;
@@ -2076,7 +2139,7 @@ if ($_SESSION['role'] !== "ADMIN") {
 
         inactivityTimer = setTimeout(() => {
             startCountdown();
-        }, 600000);
+        }, 1200000);
     }
 
     function stayLoggedIn() {

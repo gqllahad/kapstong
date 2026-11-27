@@ -585,21 +585,9 @@ body.dark-mode .profile-info small {
   }
 }
 
-.card.unverified-students {
-  border-left: 3px solid var(--danger);
-}
 .card.students {
   background: var(--navy-800);
-  border-left: 3px solid var(--accent);
   border-color: rgba(59, 130, 246, 0.4);
-}
-.card.supervisors {
-  border-left: 3px solid var(--accent);
-  border-color: rgba(59, 130, 246, 0.4);
-}
-
-.card.unassigned-students {
-  border-left: 3px solid var(--accent);
 }
 
 .card.supervisors {
@@ -647,7 +635,6 @@ body.dark-mode .card.supervisors .card-content h2 {
 
 .card.rfid-entry {
   background: #ffffff;
-  border-left: 3px solid #f59e0b;
   border-color: rgba(245, 158, 11, 0.3);
 }
 .card.rfid-entry:hover {
@@ -803,10 +790,6 @@ body.dark-mode .card.rfid-entry .card-content h2 {
   color: rgba(255, 255, 255, 0.75);
 }
 
-.card.for-review {
-  border-left: 3px solid var(--accent);
-}
-
 .card.for-review:hover {
   box-shadow: 0 10px 32px rgba(59, 130, 246, 0.18);
   border-color: var(--accent);
@@ -819,7 +802,6 @@ body.dark-mode .card.rfid-entry .card-content h2 {
 .card.all-students {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-left: 3px solid var(--accent);
 }
 .card.all-students:hover {
   background: #f8fafc;
@@ -843,7 +825,6 @@ body.dark-mode .card.rfid-entry .card-content h2 {
 
 body.dark-mode .card.all-students {
   background: var(--navy-800);
-  border-left: 3px solid var(--accent);
   border-color: rgba(59, 130, 246, 0.4);
 }
 body.dark-mode .card.all-students:hover {
@@ -966,7 +947,6 @@ body.dark-mode .card-badge.attention {
 
 /* Line chart */
 .line-chart {
-  border-left: 3px solid var(--accent);
   min-height: 120px;
   position: relative;
 }
@@ -1063,7 +1043,6 @@ body.dark-mode .card-badge.attention {
 .pie-chart-card {
   background: var(--surface-card);
   border: 1px solid var(--surface-border);
-  border-left: 3px solid var(--accent);
   border-radius: var(--r-xl);
   padding: 22px;
   box-shadow: var(--shadow-sm);
@@ -1242,7 +1221,6 @@ body.dark-mode .card-badge.attention {
 .view-all-container {
   background: var(--surface-card);
   border: 1px solid var(--surface-border);
-  border-left: 3px solid var(--accent);
   border-radius: var(--r-xl);
   padding: 22px;
   box-shadow: var(--shadow-sm);
@@ -1643,16 +1621,6 @@ body.dark-mode .ris-stat.stat-warn {
   border-radius: var(--r-lg);
   background: var(--surface-subtle);
   border: 1px solid var(--surface-border);
-  border-left: 3px solid var(--gray-300);
-}
-.progress-forecast.fc-ok {
-  border-left-color: var(--success);
-}
-.progress-forecast.fc-warn {
-  border-left-color: var(--warning);
-}
-.progress-forecast.fc-bad {
-  border-left-color: var(--danger);
 }
 
 .pf-main {
@@ -1697,10 +1665,6 @@ body.dark-mode .ris-stat.stat-warn {
   align-items: center;
   gap: 2px;
   padding: 4px 8px;
-}
-
-.pf-pace > div + div {
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .pf-pace strong {
@@ -1832,6 +1796,21 @@ body.dark-mode .pf-note {
   border: 1px solid var(--surface-border);
   box-shadow: var(--shadow-xs);
 }
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  flex-wrap: wrap;
+}
+
+.top-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+
 .top-header {
   background: var(--navy-800);
   color: var(--white);
@@ -2511,7 +2490,10 @@ td {
 .edit-program-btn,
 .edit-settings-btn,
 .delete-btn,
-.delete-program-btn {
+.delete-program-btn,
+.inc-ack,
+.inc-void,
+.inc-count {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2525,23 +2507,27 @@ td {
   transition: all 0.15s var(--ease);
 }
 
-.view-btn {
+.view-btn,
+.inc-ack {
   background: var(--navy-25);
   border: 1px solid var(--navy-200);
   color: var(--navy-700);
 }
-.view-btn:hover {
+.view-btn:hover,
+.inc-ack:hover {
   background: var(--navy-100);
   border-color: var(--accent);
   transform: scale(1.03);
 }
 
-.approve-btn {
+.approve-btn,
+.inc-count {
   background: var(--success-dim);
   border: 1px solid rgba(16, 185, 129, 0.3);
   color: var(--success);
 }
-.approve-btn:hover {
+.approve-btn:hover,
+.inc-count:hover {
   background: rgba(16, 185, 129, 0.22);
   transform: scale(1.03);
 }
@@ -2552,12 +2538,14 @@ td {
   cursor: not-allowed;
 }
 
-.reject-btn {
+.reject-btn,
+.inc-void {
   background: var(--danger-dim);
   border: 1px solid rgba(239, 68, 68, 0.25);
   color: var(--danger);
 }
-.reject-btn:hover {
+.reject-btn:hover,
+.inc-void:hover {
   background: rgba(239, 68, 68, 0.22);
   transform: scale(1.03);
 }
@@ -2624,6 +2612,72 @@ td {
   gap: 10px;
 }
 
+.confirm-modal {
+  max-width: 380px !important;
+}
+
+.confirm-modal .final-modal-header {
+  margin-bottom: 10px;
+}
+.confirm-modal .final-modal-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.confirm-modal p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+.confirm-modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.confirm-modal .modal-actions button {
+  padding: 9px 18px;
+  border-radius: var(--r-md, 8px);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease),
+    transform 0.05s;
+}
+.confirm-modal .modal-actions button:active {
+  transform: scale(0.97);
+}
+
+.confirm-modal #confirmCancel {
+  background: transparent;
+  border: 1px solid var(--surface-border);
+  color: inherit;
+}
+.confirm-modal #confirmCancel:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.confirm-modal #confirmOk {
+  background: #3b82f6;
+  border: 1px solid #3b82f6;
+  color: #fff;
+}
+.confirm-modal #confirmOk:hover {
+  background: #2563eb;
+}
+
+.confirm-modal #confirmOk.danger {
+  background: #ef4444;
+  border-color: #ef4444;
+}
+.confirm-modal #confirmOk.danger:hover {
+  background: #dc2626;
+}
+
 /* ══════════════════════════════════════════════════════════════
    OVERLAY
 ══════════════════════════════════════════════════════════════ */
@@ -2674,7 +2728,8 @@ td {
 .lost-rfid-register-modal,
 .attendance-download-modal,
 .evaluation-download-modal,
-.eval-preview-modal {
+.eval-preview-modal,
+.confirm-modal {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -2721,7 +2776,8 @@ td {
 .lost-rfid-register-modal.show,
 .attendance-download-modal.show,
 .evaluation-download-modal.show,
-.eval-preview-modal.show {
+.eval-preview-modal.show,
+.confirm-modal.show {
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, -50%) scale(1);
@@ -3260,20 +3316,7 @@ body.dark-mode .delete-cert-confirm:hover {
     rgba(255, 255, 255, 0.02)
   );
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: 4px solid #64748b;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-}
-.ris-card.risk-critical {
-  border-left-color: #ef4444;
-}
-.ris-card.risk-high {
-  border-left-color: #f97316;
-}
-.ris-card.risk-medium {
-  border-left-color: #eab308;
-}
-.ris-card.risk-low {
-  border-left-color: #22c55e;
 }
 
 .ris-name {
@@ -4024,7 +4067,6 @@ body.dark-mode .delete-cert-confirm:hover {
 .eval-card {
   background: var(--navy-25);
   border: 1px solid var(--navy-100);
-  border-left: 4px solid var(--accent);
   border-radius: var(--r-lg);
   padding: 16px;
   box-shadow: var(--shadow-xs);
@@ -4159,7 +4201,6 @@ body.dark-mode .delete-cert-confirm:hover {
 .rfid-section {
   background: var(--navy-25);
   border: 1px solid var(--navy-100);
-  border-left: 4px solid var(--accent);
   padding: 16px;
   border-radius: var(--r-lg);
   display: flex;
@@ -4327,7 +4368,6 @@ body.dark-mode .delete-cert-confirm:hover {
   color: var(--gray-500);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  border-left: 3px solid var(--accent);
   padding-left: 8px;
   margin-bottom: 0;
   font-family: "DejaVu Sans", sans-serif;
@@ -5571,21 +5611,25 @@ body.dark-mode .tab-btn.active {
 }
 
 /* ── Action buttons ──────────────────────────────────────────── */
-body.dark-mode .view-btn {
+body.dark-mode .view-btn,
+body.dark-mode .inc-ack {
   background: rgba(46, 110, 196, 0.15);
   border-color: rgba(46, 110, 196, 0.3);
   color: var(--navy-200);
 }
-body.dark-mode .view-btn:hover {
+body.dark-mode .view-btn:hover,
+body.dark-mode .inc-ack:hover {
   background: rgba(46, 110, 196, 0.25);
   border-color: var(--accent);
 }
-body.dark-mode .approve-btn {
+body.dark-mode .approve-btn,
+body.dark-mode .inc-count {
   background: rgba(16, 185, 129, 0.12);
   border-color: rgba(16, 185, 129, 0.3);
   color: #6ee7b7;
 }
-body.dark-mode .reject-btn {
+body.dark-mode .reject-btn,
+body.dark-mode .inc-void {
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.3);
   color: #fca5a5;
@@ -5633,7 +5677,8 @@ body.dark-mode .rfid-register-modal,
 body.dark-mode .lost-rfid-register-modal,
 body.dark-mode .attendance-download-modal,
 body.dark-mode .evaluation-download-modal,
-body.dark-mode .eval-preview-modal {
+body.dark-mode .eval-preview-modal,
+body.dark-mode .confirm-modal {
   background: var(--surface-card);
   border-color: var(--surface-border);
 }
@@ -5692,7 +5737,6 @@ body.dark-mode .reject-textarea {
 body.dark-mode .ojt-card-box {
   background: var(--surface-subtle);
   border-color: var(--surface-border);
-  border-left-color: var(--accent);
 }
 body.dark-mode .ojt-card-box h4 {
   color: var(--navy-200);
@@ -5716,7 +5760,6 @@ body.dark-mode .ojt-card-box.empty {
 body.dark-mode .eval-card {
   background: var(--surface-subtle);
   border-color: var(--surface-border);
-  border-left-color: var(--accent);
 }
 body.dark-mode .eval-card h4 {
   color: var(--navy-200);
@@ -5922,7 +5965,6 @@ body.dark-mode .criteria-box {
 
 .ev-reco {
   border: 1px solid #e5e7eb;
-  border-left: 4px solid #2563eb;
   background: #f9fafb;
   padding: 12px 16px;
 }
@@ -5941,7 +5983,6 @@ body.dark-mode .criteria-box {
   border: 1px solid #e5e7eb;
   color: #374151;
 }
-
 body.dark-mode .btn-preview {
   background: #1f2937;
   color: #93c5fd;
@@ -6049,11 +6090,9 @@ body.dark-mode .list-item span {
 }
 body.dark-mode .list-item.selected-student {
   background: rgba(59, 130, 246, 0.12);
-  border-left-color: var(--accent);
 }
 body.dark-mode .list-item.selected-supervisor {
   background: rgba(16, 185, 129, 0.12);
-  border-left-color: var(--success);
 }
 
 /* ── Download modals ─────────────────────────────────────────── */
@@ -6106,7 +6145,6 @@ body.dark-mode .rfid-input:focus {
 body.dark-mode .rfid-section {
   background: var(--surface-subtle);
   border-color: var(--surface-border);
-  border-left-color: var(--accent);
 }
 body.dark-mode #rfidInput {
   background: var(--surface-card);

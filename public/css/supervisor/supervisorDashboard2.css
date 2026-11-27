@@ -1,4 +1,5 @@
 @import "./alerts.css";
+@import "./task.css";
 *,
 *::before,
 *::after {
@@ -717,9 +718,7 @@ body.dark-mode .title-block-bot p {
 }
 
 /* Card colour variants */
-.card.total-student {
-  border-left: 3px solid var(--navy-400);
-}
+
 .card.total-student:hover {
   box-shadow: 0 10px 32px rgba(46, 110, 196, 0.18);
   border-color: var(--navy-300);
@@ -734,9 +733,6 @@ body.dark-mode .title-block-bot p {
   box-shadow: 0 10px 32px rgba(18, 49, 96, 0.4);
 }
 
-.card.completed-student {
-  border-left: 3px solid var(--success);
-}
 .card.completed-student:hover {
   box-shadow: 0 10px 32px rgba(16, 185, 129, 0.18);
   border-color: rgba(16, 185, 129, 0.5);
@@ -912,7 +908,6 @@ body.dark-mode .wrapper h2 {
 
 /* Line chart */
 .line-chart {
-  border-left: 3px solid var(--accent);
   min-height: 380px;
   position: relative;
   padding: 22px;
@@ -1018,7 +1013,6 @@ body.dark-mode #monthSelector {
 .pie-chart {
   background: var(--surface-card);
   border: 1px solid var(--surface-border);
-  border-left: 3px solid var(--accent);
   border-radius: var(--r-xl);
   padding: 22px;
   box-shadow: var(--shadow-sm);
@@ -1092,7 +1086,6 @@ body.dark-mode #entrySourceSelector {
   padding: 22px;
   background: var(--surface-card);
   border: 1px solid var(--surface-border);
-  border-left: 3px solid var(--accent);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-sm);
   transition:
@@ -1259,13 +1252,6 @@ body.dark-mode .quick-action-grid span {
   box-shadow: var(--shadow-md);
 }
 
-.alerts-container {
-  border-left: 3px solid var(--danger, #ef4444);
-}
-.activity-container {
-  border-left: 3px solid var(--accent, #3b82f6);
-}
-
 .panel-heading {
   display: flex;
   align-items: center;
@@ -1338,7 +1324,6 @@ body.dark-mode .activity-container h3 {
   display: flex;
   align-items: center;
   gap: 10px;
-  border-left: 3px solid transparent;
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
@@ -1362,7 +1347,6 @@ body.dark-mode .activity-container h3 {
 
 .alert-item.warning {
   background: var(--warning-dim);
-  border-left-color: var(--warning);
 }
 .alert-item.warning i {
   color: var(--warning);
@@ -1373,7 +1357,6 @@ body.dark-mode .activity-container h3 {
 
 .alert-item.danger {
   background: var(--danger-dim);
-  border-left-color: var(--danger);
 }
 .alert-item.danger i {
   color: var(--danger);
@@ -1384,7 +1367,6 @@ body.dark-mode .activity-container h3 {
 
 .alert-item.critical {
   background: rgba(220, 38, 38, 0.1);
-  border-left-color: #dc2626;
 }
 .alert-item.critical i {
   color: #dc2626;
@@ -1396,7 +1378,6 @@ body.dark-mode .activity-container h3 {
 
 .alert-item.success {
   background: var(--success-dim);
-  border-left-color: var(--success);
 }
 .alert-item.success i {
   color: var(--success);
@@ -1418,7 +1399,6 @@ body.dark-mode .alert-item.success .alert-item-text {
 
 .activity-item.primary {
   background: rgba(59, 130, 246, 0.1);
-  border-left-color: var(--accent);
 }
 .activity-item.primary i {
   color: var(--accent);
@@ -1426,7 +1406,6 @@ body.dark-mode .alert-item.success .alert-item-text {
 
 .activity-item.success {
   background: var(--success-dim);
-  border-left-color: var(--success);
 }
 .activity-item.success i {
   color: var(--success);
@@ -1434,7 +1413,6 @@ body.dark-mode .alert-item.success .alert-item-text {
 
 .activity-item.warning {
   background: var(--warning-dim);
-  border-left-color: var(--warning);
 }
 .activity-item.warning i {
   color: var(--warning);
@@ -1442,7 +1420,6 @@ body.dark-mode .alert-item.success .alert-item-text {
 
 .activity-item.danger {
   background: var(--danger-dim);
-  border-left-color: var(--danger);
 }
 .activity-item.danger i {
   color: var(--danger);
@@ -1450,7 +1427,6 @@ body.dark-mode .alert-item.success .alert-item-text {
 
 .activity-item.info {
   background: rgba(100, 116, 139, 0.08);
-  border-left-color: var(--gray-400);
 }
 .activity-item.info i {
   color: var(--gray-400);
@@ -2502,7 +2478,8 @@ body.dark-mode .ct-back-btn {
 .evaluate-btn,
 .report-btn,
 .edit-btn,
-.delete-btn {
+.delete-btn,
+.inc-ack {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2518,12 +2495,14 @@ body.dark-mode .ct-back-btn {
     border-color 0.15s;
   font-family: "DejaVu Sans", sans-serif;
 }
-.view-btn {
+.view-btn,
+.inc-ack {
   background: var(--navy-50);
   border: 1px solid var(--navy-200);
   color: var(--navy-700);
 }
-.view-btn:hover {
+.view-btn:hover,
+.inc-ack:hover {
   background: var(--navy-100);
   border-color: var(--accent);
   transform: scale(1.03);
@@ -2576,6 +2555,12 @@ body.dark-mode .view-btn {
   border-color: rgba(46, 110, 196, 0.3);
   color: var(--navy-200);
 }
+body.dark-mode .inc-ack {
+  background: rgba(46, 110, 196, 0.15);
+  border-color: rgba(46, 110, 196, 0.3);
+  color: var(--navy-200);
+}
+
 body.dark-mode .evaluate-btn {
   background: rgba(59, 130, 246, 0.12);
   border-color: rgba(59, 130, 246, 0.3);
@@ -2708,7 +2693,6 @@ body.dark-mode .delete-btn {
 /* ══════════════════════════════════════════════════════════════
    MODALS — SHARED
 ══════════════════════════════════════════════════════════════ */
-.create-task-container,
 .student-progress-container,
 .student-breakdown-container,
 .attendance-excuse-container,
@@ -2717,7 +2701,8 @@ body.dark-mode .delete-btn {
 .student-final-evaluation,
 .task-view,
 .account-settings-modal,
-.day-edit-container {
+.day-edit-container,
+.acknowledge-modal {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -2736,7 +2721,6 @@ body.dark-mode .delete-btn {
   max-height: 90vh;
   overflow-y: auto;
 }
-.create-task-container.show,
 .student-progress-container.show,
 .student-breakdown-container.show,
 .attendance-excuse-container.show,
@@ -2746,7 +2730,8 @@ body.dark-mode .delete-btn {
 .task-view.show,
 .account-settings-modal.show,
 .final-evaluation-view.show,
-.day-edit-container.show {
+.day-edit-container.show,
+.acknowledge-modal.show {
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, -50%) scale(1);
@@ -3435,7 +3420,6 @@ body.dark-mode .student-name {
   color: var(--gray-500);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  border-left: 3px solid var(--accent);
   padding-left: 8px;
   margin-bottom: 0;
   font-family: "DejaVu Sans", sans-serif;
@@ -3993,7 +3977,6 @@ body.dark-mode .doc-title {
   align-items: center;
   font-size: 12.5px;
   color: #cbd5e1;
-  border-left: 2px solid var(--accent);
 }
 .task-list-compact.expanded {
   max-height: 400px;
@@ -4452,18 +4435,6 @@ body.dark-mode .tab-btn.active {
 .att-box h3 {
   margin: 5px 0 0;
   font-size: 18px;
-}
-.present {
-  border-left: 4px solid var(--success);
-}
-.late {
-  border-left: 4px solid var(--warning);
-}
-.absent {
-  border-left: 4px solid var(--danger);
-}
-.total {
-  border-left: 4px solid var(--accent);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -5099,6 +5070,86 @@ body.dark-mode .calendar-day.event-no_work {
 }
 body.dark-mode .calendar-event-badge {
   color: #cbd5e1;
+}
+
+/* manual */
+
+.acknowledge-modal {
+  max-width: 420px;
+}
+
+.acknowledge-modal .ack-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.acknowledge-modal .ack-modal-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ack-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.ack-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.ack-field label span {
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.ack-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  background: transparent;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  color-scheme: dark;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.ack-field input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+.acknowledge-modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.ack-btn {
+  padding: 9px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.ack-btn.ghost {
+  background: transparent;
+  border-color: var(--surface-border);
+  color: inherit;
+}
+.ack-btn.primary {
+  background: #3b82f6;
+  color: #fff;
+}
+.ack-btn.primary:hover {
+  background: #2563eb;
 }
 
 /* ══════════════════════════════════════════════════════════════

@@ -31,6 +31,10 @@ function logout()
     exit;
 }
 
+ function e($val) {
+        return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8');
+    }
+
 // rate limiting
 function isRateLimited($conn, $email, $ipAddress, $maxAttempts = 5, $windowMinutes = 15) {
     $sql = "SELECT attempts, last_attempt 
@@ -216,35 +220,31 @@ function getStudentInfo($conn, $studentID)
 
 function renderApprovalTable($conn, $type, $verifiedFilter, $search)
 {
-    $where = "WHERE users.role = '$type'";
+
+    $sql = "SELECT users.studentID, users.name, users.isVerified, students.course, students.yearLevel
+            FROM users
+            LEFT JOIN ojtstudent AS students ON users.studentID = students.studentID
+            WHERE users.role = ?";
+    $types  = "s";
+    $params = [$type];
 
     if (!empty($search)) {
-        $where .= " AND (
-        users.userID LIKE '%$search%' OR
-        users.name LIKE '%$search%'
-    )";
+        $sql .= " AND (users.userID LIKE ? OR users.name LIKE ?)";
+        $like = "%{$search}%";
+        $types .= "ss";
+        array_push($params, $like, $like);
     }
 
     $vf = strtoupper($verifiedFilter);
-    if ($vf === 'PENDING') {
-        $where .= " AND users.isVerified = 'PENDING'";
-    } elseif ($vf === 'NOT VERIFIED') {
-        $where .= " AND users.isVerified = 'NOT VERIFIED'";
-    }
+    if ($vf === 'PENDING')          $sql .= " AND users.isVerified = 'PENDING'";
+    elseif ($vf === 'NOT VERIFIED') $sql .= " AND users.isVerified = 'NOT VERIFIED'";
 
-    $sql = "SELECT 
-        users.studentID,
-        users.name,
-        users.isVerified,
-        students.course,
-        students.yearLevel
-    FROM users users
-    LEFT JOIN ojtstudent AS students
-        ON users.studentID = students.studentID
-    $where
-    ORDER BY users.dateCreated DESC";
+    $sql .= " ORDER BY users.dateCreated DESC";
 
-    $result = $conn->query($sql);
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param($types, ...$params);
+    $stmt->execute();
+    $result = $stmt->get_result();
 
     $output = '';
 
@@ -274,7 +274,7 @@ function renderApprovalTable($conn, $type, $verifiedFilter, $search)
             }
         }
     } else {
-        $output .= '<tr><td colspan="7" style="text-align:center;padding:15px;font-weight:500;">No records found</td></tr>';
+        $output .= '<tr><td colspan="6" style="text-align:center;padding:15px;font-weight:500;">No records found</td></tr>';
     }
 
     $output .= '</tbody></table>';
@@ -282,15 +282,18 @@ function renderApprovalTable($conn, $type, $verifiedFilter, $search)
     return $output;
 }
 
-function renderStudentTable($conn, $type, $verifiedFilter, $search)
+function renderStudentTable($conn, $type, $verifiedFilter, $search, $department)
 {
-    $where = "WHERE users.role = '$type'";
+    $where  = "WHERE users.role = ?";
+    $types  = "s";
+    $params = [$type];
 
     if (!empty($search)) {
-        $where .= " AND (
-        users.userID LIKE '%$search%' OR
-        users.name LIKE '%$search%'
-    )";
+        $where .= " AND (users.userID LIKE ? OR users.name LIKE ?)";
+        $like = "%$search%";
+        $types .= "ss";
+        $params[] = $like;
+        $params[] = $like;
     }
 
     $vf = strtoupper($verifiedFilter);
@@ -300,21 +303,29 @@ function renderStudentTable($conn, $type, $verifiedFilter, $search)
         $where .= " AND users.isVerified = 'NOT VERIFIED'";
     }
 
+    if ($department !== '') {
+        $where .= " AND (
+            students.course IN (SELECT prg_name FROM program WHERE prg_department = ?)
+            OR students.course IN (SELECT prg_acro FROM program WHERE prg_department = ?)
+        )";
+        $types .= "ss";
+        $params[] = $department;
+        $params[] = $department;
+    }
+
     $sql = "SELECT 
-        users.studentID,
-        users.name,
-        users.isVerified,
-        students.course,
-        students.yearLevel,
-        users.rfid_uid,
-        users.rfid_status
+        users.studentID, users.name, users.isVerified,
+        students.course, students.yearLevel,
+        users.rfid_uid, users.rfid_status
     FROM users users
-    LEFT JOIN ojtstudent AS students
-        ON users.studentID = students.studentID
+    LEFT JOIN ojtstudent AS students ON users.studentID = students.studentID
     $where
     ORDER BY users.dateCreated DESC";
 
-    $result = $conn->query($sql);
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param($types, ...$params);
+    $stmt->execute();
+    $result = $stmt->get_result();
 
     $output = '';
 
@@ -1445,9 +1456,6 @@ function renderTaskAssignStudentList($conn, $superID, $search = '')
 
 function renderStudentMainAttendance($conn, $superID, $search = '', $status = '', $dateFromAttendance = '', $dateToAttendance = '')
 {
-    function e($val) {
-        return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8');
-    }
 
     $sql = "
         SELECT 
@@ -1587,9 +1595,6 @@ function renderStudentMainAttendance($conn, $superID, $search = '', $status = ''
 
 // manual attendance inigo
 function renderManualAttendanceStudentList($conn, $superID, $role = 'supervisor'){
-    function e($val) {
-        return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8');
-    }
 
     if ($role === 'ADMIN') {
         $sql = "
@@ -1961,9 +1966,6 @@ function renderHRAlertWatchlist($conn, $threshold = 2, $daysWindow = 7, $departm
 // render admin student attendance
 function renderAdminStudentAttendance($conn, $search = '', $status = '', $course = '', $dateFromAttendance = '', $dateToAttendance = '', $entry = '')
 {
-    function e($val) {
-        return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8');
-    }
 
     $sql = "
         SELECT 
@@ -3359,10 +3361,13 @@ function renderDepartmentOptions($conn)
 
 function renderProgramOptions($conn)
 {
-    $result = $conn->query("SELECT program_id, prg_acro, prg_name FROM program WHERE status = 'ACTIVE' ORDER BY prg_name");
-    $output = '<option value="">Select program</option>';
+    $result = $conn->query("SELECT program_id, prg_acro, prg_name, default_hours_per_day
+                            FROM program
+                            WHERE status = 'ACTIVE'
+                            ORDER BY prg_name");
+    $output = '<option value="" data-hours="8">Select program</option>';
     while ($row = $result->fetch_assoc()) {
-        $output .= '<option value="' . (int)$row['program_id'] . '">'
+        $output .= '<option value="' . (int)$row['program_id'] . '" data-hours="' . (int)$row['default_hours_per_day'] . '">'
                  . htmlspecialchars($row['prg_acro']) . ' - ' . htmlspecialchars($row['prg_name'])
                  . '</option>';
     }
@@ -4605,9 +4610,6 @@ function academicYearOptions($conn)
 
 // calendar (supervisor)
 function renderAttendanceCalendar($conn, $year, $month, $ownerID) {
-    function e($val) {
-        return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8');
-    }
 
     $month = (int)$month; 
     $firstDay = sprintf("%04d-%02d-01", $year, $month);
@@ -4871,4 +4873,97 @@ function formatHoursMinutes($decimalHours) {
     }
 
     return implode(' ', $parts);
+}
+
+function getDailyHourCap(mysqli $conn, string $studentID): int
+{
+    $stmt = $conn->prepare("SELECT shift_type FROM student_progress WHERE studentID = ? LIMIT 1");
+    $stmt->bind_param("s", $studentID);
+    $stmt->execute();
+    $shift = $stmt->get_result()->fetch_column() ?: 'FULL';
+
+    return $shift === 'FULL'
+        ? (int) getAttendanceSetting($conn, 'max_hours_per_day', 8)
+        : (int) getAttendanceSetting($conn, 'max_hours_half_day', 4);
+}
+
+
+// manual
+
+function renderIncompleteLogs($conn, $superID = null)
+{
+    $isAdmin = $superID === null;
+    $cols = $isAdmin ? 7 : 5;
+
+    $sql = "
+        SELECT al.attendanceID, al.log_date, al.first_time_in, al.rfid_uid,
+               al.ack_at, al.ack_time_out, al.ack_note, o.name,
+               (SELECT setting_value FROM attendance_settings
+                WHERE setting_key = IF(
+                    (SELECT shift_type FROM student_progress
+                     WHERE studentID = al.studentID LIMIT 1) = 'AM',
+                    'am_time_out', 'afternoon_time_out')
+               ) AS default_out
+        FROM attendance_logs al
+        LEFT JOIN ojtstudent o ON o.studentID = al.studentID
+        WHERE al.current_state = 'INCOMPLETE'
+          AND al.final_time_out IS NULL
+          AND al.log_date < CURDATE()";
+
+    if (!$isAdmin) {
+        $sql .= " AND EXISTS (SELECT 1 FROM student_supervisor ss
+                              WHERE ss.studentID = al.studentID
+                                AND ss.superID = ? AND ss.status = 'ACTIVE')";
+    }
+    $sql .= " ORDER BY al.log_date DESC, al.first_time_in DESC";
+
+    $stmt = $conn->prepare($sql);
+    if (!$isAdmin) $stmt->bind_param("i", $superID);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    if ($result->num_rows === 0) {
+        return "<tr><td colspan='$cols' style='text-align:center;padding:15px'>No unclosed shifts</td></tr>";
+    }
+
+     $out = '';
+    while ($row = $result->fetch_assoc()) {
+        $id    = (int) $row['attendanceID'];
+        $acked = !empty($row['ack_at']);
+        $color = $acked ? '#3B82F6' : '#F59E0B';
+        $label = $acked ? 'Acknowledged' : 'Pending';
+        $time  = substr($acked ? $row['ack_time_out'] : ($row['default_out'] ?: '17:00'), 0, 5);
+
+        if ($isAdmin) {
+            $action = $acked
+                ? "<button class='inc-count' data-id='$id' data-time='" . e($time) . "'>Count</button>
+                   <button class='inc-void' data-id='$id'>Void</button>"
+                : "<button class='inc-void' data-id='$id'>Void</button>";
+        } else {
+            $action = $acked
+                ? "<span style='color:#9CA3AF;'>—</span>"
+                : "<button class='inc-ack' data-id='$id' data-time='" . e($time) . "'>
+                       <i class='bx bx-check'></i> Acknowledge
+                   </button>";
+        }
+
+        $timeOut = $acked ? date('h:i A', strtotime($row['ack_time_out'])) : '—';
+        $remarks = e($row['ack_note'] ?: '—');
+
+        $extraTime    = $isAdmin ? "<td>$timeOut</td>" : '';
+        $extraRemarks = $isAdmin ? "<td>$remarks</td>" : '';
+
+        $out .= "
+        <tr class='inc-row'>
+            <td><div class='student-id-cell'>#" . e($row['rfid_uid']) . "</div><small>" . e($row['name'] ?? 'Unknown') . "</small></td>
+            <td>" . e(date('F d, Y', strtotime($row['log_date']))) . "</td>
+            <td>" . e(date('h:i A', strtotime($row['first_time_in']))) . "</td>
+            $extraTime
+            <td><span class='status-pill' style='background:$color;border:1px solid $color;'>$label</span></td>
+            $extraRemarks
+            <td>$action</td>
+        </tr>";
+    }
+
+    return $out;
 }

@@ -2,6 +2,12 @@
 require_once("../auth/auth_guard.php");
 require_once("../Shared/kapstongConnection.php");
 require_once("../Shared/functions.php");
+require_once("../Shared/kiosk_auth.php");
+
+if (getKioskID($conn) !== null) {
+    header("Location: kiosk.php");
+    exit;
+}
 
 requireRole(['ADMIN', 'supervisor']);
 
@@ -35,10 +41,16 @@ $roleIcon = $isAdmin ? 'bx-shield-quarter' : 'bx-user-check';
 
     <script>
         window.addEventListener('storage', function(event) {
+
             if (event.key === 'logout-event') {
-                clearInterval(attendanceInterval);
+
+                if (typeof attendanceInterval !== 'undefined') {
+                    clearInterval(attendanceInterval);
+                }
+
                 window.close();
             }
+
         });
     </script>
 

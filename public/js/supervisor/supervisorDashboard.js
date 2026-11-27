@@ -30,7 +30,7 @@ const createTaskBtn = document.getElementById("create-task-btn");
 const closeCreateTask = document.getElementById("closeCreateTaskModal");
 
 const createTaskNextBtn = document.getElementById("ctNextBtn");
-// const createTaskSubmitBtn = document.getElementById("ctSubmitBtn");
+const createTaskSubmitBtn = document.getElementById("ctSubmitBtn");
 
 const editTaskContainer = document.getElementById("task-edit-container");
 const closeEditTask = document.getElementById("closeEditTaskModal");
@@ -107,11 +107,21 @@ const taskManage = document.getElementById("task-manage-table");
 const taskSubmit = document.getElementById("task-submit-table");
 // const taskSelf = document.getElementById("task-self-table");
 
+// manual function switch
 
 //attendance switch
 const attendanceTable = document.getElementById("attendance-table");
 const attendanceCalendar = document.getElementById("attendance-calendar");
+const manualFunctionTable = document.getElementById("manual-functions")
+
 const attendanceCalendarModal = document.getElementById('day-edit-container');
+
+let ackId = null;
+const ackModal = document.getElementById("acknowledge-modal");
+const ackModalBtn = document.getElementById("inc-ack-btn");
+const closeAckModalBtn = document.getElementById("closeAcknowledgeModal");
+
+
 const allBox   = document.getElementById('allStudents');
 const bodyEl   = document.getElementById('appliesBody');
 const listEl   = document.getElementById('studentList');
@@ -155,12 +165,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-
-    const today = new Date().toISOString().split("T")[0];
-
-    document.getElementById("due_date").setAttribute("min", today);
-});
 
 document.addEventListener("keydown", e => {
     if (forceChangePassword == 1 && e.key === "Escape") {
@@ -201,176 +205,6 @@ function updateBadge(elementId, count) {
         badge.style.display = "none";
     }
 }
-
-// steps create tasks
-
-  ['ct-title', 'due_date'].forEach(id => {
-    document.getElementById(id).addEventListener('input', () => {
-      document.getElementById('field-' + (id === 'due_date' ? 'due' : 'title')).classList.remove('invalid');
-    });
-  });
- 
-//   character count
-  function bindCounter(inputId, countId, max) {
-    const el = document.getElementById(inputId), out = document.getElementById(countId);
-    el.addEventListener('input', () => {
-      const n = el.value.length;
-      out.textContent = `${n} / ${max}`;
-      out.classList.toggle('warn', n > max * .85);
-    });
-  }
-  bindCounter('ct-title', 'titleCount', 120);
-  bindCounter('ct-desc', 'descCount', 600);
- 
-//   priority buttons
-  ['low', 'medium', 'high'].forEach(p => {
-    document.getElementById('p-' + p).addEventListener('click', () => {
-      ['low', 'medium', 'high'].forEach(pp => {
-        const btn = document.getElementById('p-' + pp);
-        btn.className = 'ct-priority-btn';
-        if (pp === p) btn.classList.add('sel-' + pp);
-      });
-      document.getElementById('ct-priority').value = p;
-    });
-  });
-
-  studentList.addEventListener('click', e => {
-
-        const student = e.target.closest('.task-student-item');
-
-        if (!student) return;
-
-        student.classList.toggle('selected');
-
-        updateSelectionState();
-    });
-
-
-    document.getElementById('clearSel').addEventListener('click', () => {
-
-    studentList.querySelectorAll('.task-student-item.selected, .task-student-item.selected-student').forEach(student => student.classList.remove('selected', 'selected-student'));
-    selectedTaskStudentIDs = [];
-    updateSelectionState();
-});
-
-function resetPriorityUI() {
-  ['low', 'medium', 'high'].forEach(pp => {
-    document.getElementById('p-' + pp).className =
-      'ct-priority-btn' + (pp === 'low' ? ' sel-low' : '');
-  });
-  document.getElementById('ct-priority').value = 'low';
-}
-
-function getSelectedCount() {
-
-    return selectedTaskStudentIDs.length;
-}
-
-function updateSelectionState() {
-
-    const count = getSelectedCount();
-
-    const badge = document.getElementById('selBadge');
-
-    badge.textContent = count;
-
-    badge.classList.add('pop');
-
-    setTimeout(() => {
-        badge.classList.remove('pop');
-    }, 260);
-
-    document
-        .getElementById('clearSel')
-        .classList.toggle('visible', count > 0);
-
-
-    document.getElementById('assignEmptyHint').style.display = 'none';
-
-    // const submitBtn = document.getElementById('ctSubmitBtn');
-
-    // if (submitBtn) {
-    //     submitBtn.disabled = count === 0;
-    // }
-}
-
-function goTo(n) {
-        document.getElementById(steps[currentStep]).classList.remove('active');
-        currentStep = n;
-        document.getElementById(steps[currentStep]).classList.add('active');
-        updateStepper();
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
-
-        document.getElementById('ctSubtitle').textContent =
-      currentStep === 0 ? 'Step 1 of 2 — fill in the task details'
-                 : 'Step 2 of 2 — choose who this task goes to';
- 
-    
- 
-    document.getElementById('create-task-container').scrollTop = 0;
-    }
-
-function updateStepper() {
-
-    document.querySelectorAll('.ct-step').forEach(s => {
-
-        const n = Number(s.dataset.step);
-        const stepIndex = n - 1;
-
-        s.classList.toggle('active', stepIndex === currentStep);
-        s.classList.toggle('done', stepIndex < currentStep);
-
-        s.querySelector('.step-num').textContent =
-            stepIndex < currentStep ? '✓' : n;
-    });
-}
-
-function validateStep1() {
-    const title = document.getElementById('ct-title');
-    const due   = document.getElementById('due_date');
-    let ok = true;
- 
-    [{ el: title, fid: 'field-title' }, { el: due, fid: 'field-due' }].forEach(({ el, fid }) => {
-      const wrap = document.getElementById(fid);
-      const valid = el.value.trim().length > 0;
-      wrap.classList.toggle('invalid', !valid);
-      if (!valid) ok = false;
-    });
-    return ok;
-}
-
-
-
-function backToStep1() {
-    goTo(0);
-}
-
-
-function closeTaskCreateModal() {
-    createTask.classList.remove("show");
-    overlay.classList.remove("show");
-}
-
-document.querySelectorAll('.ct-step').forEach(s => {
-
-    const n = Number(s.dataset.step);
-    const stepIndex = n - 1;
-
-    s.classList.toggle('active', stepIndex === currentStep);
-    s.classList.toggle('done', stepIndex < currentStep);
-
-    s.querySelector('.step-num').textContent =
-        stepIndex < currentStep ? '✓' : n;
-});
-
-
-    createTaskNextBtn.addEventListener("click", () => {
-    if(validateStep1()) goTo(1);
-
-});
 
 // excuse view
 function viewAttendanceExcuse(attendanceID) {
@@ -431,6 +265,7 @@ function remindStudent(studentID, alertType, btn) {
 
 function escalateStudent(studentID, btn) {
     if (!confirm('Escalate this student to HR?')) return;
+    const original = btn.textContent;
     btn.disabled = true;
     fetch('functions/escalateStudent.php', {
         method: 'POST',
@@ -439,10 +274,15 @@ function escalateStudent(studentID, btn) {
     })
     .then(r => r.json())
     .then(d => {
-        btn.textContent = d.status === 'ok' ? 'Escalated ✔' : (d.message || 'Failed');
-        if (d.status !== 'ok') btn.disabled = false;
+        if (d.status === 'ok') {
+            btn.textContent = 'Escalated ✔';
+        } else {
+            showToast(d.message || 'Failed', 'error');
+            btn.textContent = original;
+            btn.disabled = false;
+        }
     })
-    .catch(() => { btn.disabled = false; btn.textContent = 'Failed'; });
+    .catch(() => { btn.disabled = false; btn.textContent = original; });
 }
 
 let feedLastFocus = null;
@@ -1904,7 +1744,13 @@ function updateTaskStatus(taskID, status) {
             reloadAllCharts();
             reloadApprovalReportTable();
             loadSidebarNotifications();
-            showToast("Task approved successfully.", "success");
+
+            if(status === "REJECTED"){
+                showToast("Task Rejected!.", "warning");
+            }else{
+                showToast("Task approved successfully.", "success");
+            }
+        
         }
     }).catch(err => {
         console.error(err);
@@ -2092,7 +1938,7 @@ function viewTask(taskID) {
                         warningBox.classList.add("warning");
 
                         warningText.innerHTML =
-                            "⏳ This task is close to its due date.";
+                            " This task is close to its due date.";
 
                     }
                 }
@@ -2125,6 +1971,13 @@ function viewTask(taskID) {
         });
 }
 
+
+function todayStr() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().split("T")[0];
+}
+
 // edit tasks
 function editTask(taskID) {
 
@@ -2132,10 +1985,15 @@ function editTask(taskID) {
         .then(res => res.json())
         .then(data => {
 
+            const dueInput = document.getElementById("editDueDate");
+            const today = todayStr();
+
+            dueInput.value = data.due_date;
             document.getElementById("editTaskID").value = data.taskID;
             document.getElementById("editTitle").value = data.title;
             document.getElementById("editDescription").value = data.description;
-            document.getElementById("editDueDate").value = data.due_date;
+            dueInput.min = data.due_date < today ? data.due_date : today;
+        
             // document.getElementById("editPriority").value = data.priority;
 
             const priorityRadio = document.getElementById("priority" + capitalize(data.priority));
@@ -2329,6 +2187,7 @@ function showSelfTable() {
 
 function showAttendanceTable() {
     attendanceCalendar.classList.remove("show");
+    manualFunctionTable.classList.remove("show");
     attendanceTable.classList.add("show");
 
     setActiveTab("attendance");
@@ -2337,6 +2196,7 @@ function showAttendanceTable() {
 
 function showAttendanceCalendar() {
     attendanceTable.classList.remove("show");
+    manualFunctionTable.classList.remove("show");
     attendanceCalendar.classList.add("show");
 
     document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
@@ -2345,6 +2205,19 @@ function showAttendanceCalendar() {
     loadStudents();
 
     setActiveTab("calendar");
+}
+
+function showManualFunctions() {
+    attendanceTable.classList.remove("show");
+    attendanceCalendar.classList.remove("show");
+    manualFunctionTable.classList.add("show");
+
+
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+    document.querySelector('[data-tab="manual"]').classList.add('active');
+    loadIncompleteLogs();
+
+    setActiveTab("manual");
 }
 
 
@@ -2558,6 +2431,96 @@ document.getElementById('calNextBtn').addEventListener('click', () => {
     if (calMonth > 12) { calMonth = 1; calYear++; }
     loadCalendar();
 });
+
+
+
+// manual
+
+function loadIncompleteLogs() {
+    const body = document.getElementById("manualFunctionBody");
+    if (!body || body.contains(document.activeElement)) return;
+
+    fetch("functions/getIncompleteData.php")
+        .then(res => res.text())
+        .then(html => { body.innerHTML = html; })
+        .catch(err => console.error("Incomplete logs fetch error:", err));
+}
+
+function confirmAction(title, text, danger = false) {
+    return new Promise(resolve => {
+        const modal = document.getElementById("confirmModal");
+        const ok = document.getElementById("confirmOk");
+        const cancel = document.getElementById("confirmCancel");
+
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmText").textContent = text;
+        ok.classList.toggle("danger", danger);
+        modal.classList.add("show");
+
+        const close = result => {
+            modal.classList.remove("show");
+            ok.onclick = cancel.onclick = null;
+            resolve(result);
+        };
+        ok.onclick = () => close(true);
+        cancel.onclick = () => close(false);
+    });
+}
+
+function resolveLog(id, action, timeOut, note) {
+    const body = new URLSearchParams({ attendanceID: id, action });
+    if (timeOut) body.append("time_out", timeOut);
+    if (note) body.append("note", note);
+
+    return fetch("functions/getIncompleteStudentLogs.php", { method: "POST", body })
+        .then(r => r.json())
+        .then(res => {
+            showToast(res.message, res.success)
+            if (res.success) loadIncompleteLogs(true);
+            overlay.classList.remove("show");
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Request failed.", "error");
+        });
+}
+
+
+document.addEventListener("click", e => {
+    const btn = e.target.closest(".inc-ack");
+    if (!btn) return;
+
+    ackId = btn.dataset.id;
+    document.getElementById("ackTime").value = btn.dataset.time;
+    document.getElementById("ackNote").value = "";
+    ackModal.classList.add("show");
+    overlay.classList.add("show");
+});
+
+document.getElementById("ackCancel").onclick = () => ackModal.classList.remove("show");
+
+document.getElementById("ackSave").onclick = () => {
+    const time = document.getElementById("ackTime").value;
+    const note = document.getElementById("ackNote").value;
+    ackModal.classList.remove("show");
+    ackModal.classList.remove("show");
+    resolveLog(ackId, "acknowledge", time, note);
+};
+
+ackModalBtn.addEventListener("click", () => {
+    overlay.classList.add("show");
+
+    ackModal.classList.add("show");
+});
+
+closeAckModalBtn.addEventListener("click", () => {
+    overlay.classList.remove("show");
+
+    ackModal.classList.remove("show");
+
+})
+
+
 
 
 // reports switcher
@@ -2825,7 +2788,8 @@ document.addEventListener('click', function (e) {
 overlay.addEventListener("click", () => {
     overlay.classList.remove('show');
 
-    createTask.classList.remove("show");
+    // createTask.classList.remove("show");
+     ackModal.classList.remove("show");
     studentChart.classList.remove("show");
     studentBreakdown.classList.remove("show");
     editTaskContainer.classList.remove("show");
@@ -2840,11 +2804,11 @@ overlay.addEventListener("click", () => {
 });
 
 
-createTaskBtn.addEventListener("click", () => {
-    overlay.classList.add("show");
+// createTaskBtn.addEventListener("click", () => {
+//     overlay.classList.add("show");
 
-    createTask.classList.add("show");
-});
+//     createTask.classList.add("show");
+// });
 
 closeStudentBreakdown.addEventListener("click", () => {
     overlay.classList.remove("show");
@@ -2863,11 +2827,11 @@ closeSFinalEvaluationView.addEventListener("click", () => {
 
 });
 
-closeCreateTask.addEventListener("click", () => {
-    overlay.classList.remove("show");
+// closeCreateTask.addEventListener("click", () => {
+//     overlay.classList.remove("show");
 
-    createTask.classList.remove("show");
-});
+//     createTask.classList.remove("show");
+// });
 
 closeStudentChart.addEventListener("click", () => {
     overlay.classList.remove("show");
@@ -2996,6 +2960,367 @@ document.getElementById("createTaskForm").addEventListener("submit", function (e
 });
 
 
+(() => {
+  const MAX_TASKS = 20;
+  const ENDPOINT = "functions/createAndAssignTask.php";
+  const TEMPLATES = [
+    { title: "Submit Weekly Progress Report", description: "Summarize key milestones completed this week, blockers encountered, and next week priorities.", priority: "medium" },
+    { title: "Prepare Daily Activity Log", description: "List the tasks you worked on each day with time spent. Submit as PDF.", priority: "low" },
+    { title: "Create Final Output Documentation", description: "Compile your final output with screenshots and a short summary. Submit as PDF.", priority: "high" },
+  ];
+
+  const $ = id => document.getElementById(id);
+
+  const drawer = $("create-task-container");
+    document.body.appendChild(drawer);
+  const form = $("createTaskForm");
+  const queueEl = $("ctdQueue");
+  const listEl = $("taskStudentList");
+  const targetsEl = $("ctdTargets");
+  const searchEl = $("taskStudentSearch");
+  const badge = $("selBadge");
+
+  let tasks = [];
+  let uid = 0;
+  let mode = "all";
+  let target = null;
+  const shared = new Set();
+  const perTask = new Map();
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const find = id => tasks.find(t => t.id === id);
+  const cardEl = id => queueEl.querySelector(`[data-id="${id}"]`);
+  const setOf = id => perTask.get(id) || perTask.set(id, new Set()).get(id);
+  const activeSet = () => (mode === "all" ? shared : setOf(target));
+  const idsFor = t => [...(mode === "all" ? shared : setOf(t.id))];
+
+  const newTask = (d = {}) => ({ id: ++uid, title: "", description: "", due_date: "", priority: "low", open: true, ...d });
+
+  function cardHTML(t, i) {
+    const only = tasks.length === 1;
+    return `
+    <article class="ctd-task ${t.open ? "open" : ""}" data-id="${t.id}">
+      <div class="ctd-task-head" data-act="toggle">
+        <span class="ctd-num">#${i + 1}</span>
+        <span class="ctd-task-name ${t.title ? "" : "empty"}">${esc(t.title) || "Untitled task"}</span>
+        <span class="ctd-prio ctd-prio-${t.priority}">${t.priority}</span>
+        <button type="button" class="ctd-ibtn" data-act="dup" title="Duplicate" ${tasks.length >= MAX_TASKS ? "disabled" : ""}><i class="bi bi-copy"></i></button>
+        <button type="button" class="ctd-ibtn" data-act="del" title="Remove" ${only ? "disabled" : ""}><i class="bi bi-trash"></i></button>
+        <i class="bi bi-chevron-up ctd-chev"></i>
+      </div>
+      <div class="ctd-task-body"><div class="ctd-fields">
+        <div class="ctd-field" data-w="title">
+          <label><span class="l">Task Title <span class="ctd-req">Required</span></span><span class="ctd-count">${t.title.length} / 120</span></label>
+          <input type="text" data-f="title" maxlength="120" value="${esc(t.title)}" placeholder="Example: Submit Weekly Progress Report" autocomplete="off">
+          <div class="msg">Please enter a task title.</div>
+        </div>
+        <div class="ctd-field">
+          <label><span class="l">Task Description</span><span class="ctd-count">${t.description.length} / 600</span></label>
+          <textarea data-f="description" maxlength="600" placeholder="Describe what the student needs to complete and submit...">${esc(t.description)}</textarea>
+        </div>
+        <div class="ctd-row">
+        <div class="ctd-field">
+            <label><span class="l">Reference File</span><span class="ctd-count">Optional · 5MB</span></label>
+            <input type="file" data-file accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+            <div class="msg file-msg"></div>
+            <small class="ctd-file-name">${t.file ? esc(t.file.name) : ""}</small>
+        </div>
+          <div class="ctd-field" data-w="due_date">
+            <label><span class="l">Due Date <span class="ctd-req">Required</span></span></label>
+            <input type="date" data-f="due_date" min="${today()}" value="${t.due_date}">
+            <div class="msg">A due date is required.</div>
+          </div>
+          <div class="ctd-field">
+            <label><span class="l">Priority</span></label>
+            <div class="ctd-prio-row">
+              ${["low", "medium", "high"].map(p => `<button type="button" class="ctd-p ${t.priority === p ? "on" : ""}" data-p="${p}">${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </article>`;
+  }
+
+  function renderQueue() {
+    queueEl.innerHTML = tasks.map(cardHTML).join("");
+    refresh();
+  }
+
+  function refresh() {
+    const n = tasks.length;
+    $("ctdCount").textContent = `${n} queued`;
+    $("ctdSubmitText").textContent = `Create ${n} Task${n > 1 ? "s" : ""}`;
+    $("ctdAdd").disabled = n >= MAX_TASKS;
+    $("ctdSumMain").textContent = mode === "all"
+      ? `${n} task${n > 1 ? "s" : ""} · ${shared.size} student${shared.size === 1 ? "" : "s"}`
+      : `${n} task${n > 1 ? "s" : ""} · custom assignees`;
+    $("ctdSumSub").textContent = mode === "all" ? "Assignees applied to all tasks" : "Assignees set per task";
+
+    targetsEl.hidden = mode === "all";
+    if (mode === "custom") {
+      if (!find(target)) target = tasks[0]?.id;
+      targetsEl.innerHTML = tasks.map((t, i) =>
+        `<button type="button" class="ctd-target ${t.id === target ? "on" : ""}" data-target="${t.id}">#${i + 1} ${esc(t.title.slice(0, 18)) || "Untitled"} <b>${setOf(t.id).size}</b></button>`
+      ).join("");
+    }
+    syncList();
+  }
+
+  function syncList() {
+    const set = activeSet();
+    listEl.querySelectorAll("[data-id]").forEach(el => el.classList.toggle("selected", set.has(el.dataset.id)));
+    badge.textContent = set.size;
+  }
+
+  function addTask(d, collapseOthers = true) {
+    if (tasks.length >= MAX_TASKS) return;
+    if (collapseOthers) tasks.forEach(t => (t.open = false));
+    const t = newTask(d);
+    tasks.push(t);
+    renderQueue();
+    const el = cardEl(t.id);
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    el.querySelector("[data-f=title]").focus({ preventScroll: true });
+  }
+
+  queueEl.addEventListener("change", e => {
+  if (!e.target.matches("[data-file]")) return;
+  const card = e.target.closest(".ctd-task");
+  const t = find(+card.dataset.id);
+  const f = e.target.files[0];
+  const msg = card.querySelector(".file-msg");
+
+  if (f && f.size > 5 * 1024 * 1024) {
+    e.target.value = "";
+    t.file = null;
+    msg.textContent = "File must be 5MB or less.";
+    card.querySelector(".ctd-file-name").textContent = "";
+    return;
+  }
+  msg.textContent = "";
+  t.file = f || null;
+  card.querySelector(".ctd-file-name").textContent = f ? f.name : "";
+});
+
+  queueEl.addEventListener("click", e => {
+    const card = e.target.closest(".ctd-task");
+    if (!card) return;
+    const id = Number(card.dataset.id);
+    const t = find(id);
+
+    const p = e.target.closest("[data-p]");
+    if (p) {
+      t.priority = p.dataset.p;
+      card.querySelectorAll(".ctd-p").forEach(b => b.classList.toggle("on", b === p));
+      const tag = card.querySelector(".ctd-prio");
+      tag.className = `ctd-prio ctd-prio-${t.priority}`;
+      tag.textContent = t.priority;
+      return;
+    }
+
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "toggle") {
+      t.open = !t.open;
+      card.classList.toggle("open", t.open);
+    } else if (act === "dup") {
+      const i = tasks.indexOf(t);
+      const { id: _, ...rest } = t;
+      const copy = newTask({ ...rest, open: true });
+      tasks.splice(i + 1, 0, copy);
+      perTask.set(copy.id, new Set(setOf(t.id)));
+      renderQueue();
+    } else if (act === "del") {
+      tasks = tasks.filter(x => x.id !== id);
+      perTask.delete(id);
+      renderQueue();
+    }
+  });
+
+  queueEl.addEventListener("input", e => {
+    const f = e.target.dataset.f;
+    if (!f) return;
+    const card = e.target.closest(".ctd-task");
+    const t = find(Number(card.dataset.id));
+    t[f] = e.target.value;
+
+    if (f === "title" || f === "description") {
+      e.target.closest(".ctd-field").querySelector(".ctd-count").textContent = `${e.target.value.length} / ${f === "title" ? 120 : 600}`;
+    }
+    if (f === "title") {
+      const name = card.querySelector(".ctd-task-name");
+      name.textContent = t.title || "Untitled task";
+      name.classList.toggle("empty", !t.title);
+    }
+    if (e.target.value.trim()) e.target.closest(".ctd-field").classList.remove("err");
+    if (mode === "custom" && f === "title") refresh();
+  });
+
+  $("ctdAdd").addEventListener("click", () => addTask());
+
+  $("ctdTemplates").innerHTML = TEMPLATES.map((t, i) => `<button type="button" class="ctd-chip" data-t="${i}">+ ${esc(t.title)}</button>`).join("");
+  $("ctdTemplates").addEventListener("click", e => {
+    const b = e.target.closest("[data-t]");
+    if (!b) return;
+    const tpl = TEMPLATES[b.dataset.t];
+    const last = tasks[tasks.length - 1];
+    if (tasks.length === 1 && !last.title && !last.description) {
+      Object.assign(last, tpl);
+      renderQueue();
+    } else {
+      addTask(tpl);
+    }
+  });
+
+  $("ctdGuideToggle").addEventListener("click", () => $("ctdGuide").classList.toggle("open"));
+
+  $("ctdMode").addEventListener("click", e => {
+    const b = e.target.closest("[data-mode]");
+    if (!b) return;
+    mode = b.dataset.mode;
+    $("ctdMode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    if (mode === "custom" && !find(target)) target = tasks[0]?.id;
+    refresh();
+  });
+
+  targetsEl.addEventListener("click", e => {
+    const b = e.target.closest("[data-target]");
+    if (!b) return;
+    target = Number(b.dataset.target);
+    refresh();
+  });
+
+  listEl.addEventListener("click", e => {
+    const item = e.target.closest("[data-id]");
+    if (!item || !listEl.contains(item)) return;
+    const set = activeSet();
+    const id = item.dataset.id;
+    set.has(id) ? set.delete(id) : set.add(id);
+    refresh();
+  });
+
+  new MutationObserver(syncList).observe(listEl, { childList: true });
+
+  searchEl.addEventListener("input", () => {
+    const q = searchEl.value.trim().toLowerCase();
+    listEl.querySelectorAll("[data-id]").forEach(el => {
+      el.style.display = el.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+
+  $("clearSel").addEventListener("click", () => {
+    activeSet().clear();
+    refresh();
+  });
+
+  function validate() {
+    let first = null;
+    tasks.forEach(t => {
+      const el = cardEl(t.id);
+      const bad = { title: !t.title.trim(), due_date: !t.due_date };
+      Object.entries(bad).forEach(([k, v]) => el.querySelector(`[data-w=${k}]`).classList.toggle("err", v));
+      if (bad.title || bad.due_date) {
+        t.open = true;
+        el.classList.add("open");
+        first ??= el;
+      }
+    });
+    if (first) {
+      first.scrollIntoView({ behavior: "smooth", block: "center" });
+      showToast("Missing details", "warning", "Fill in the required fields on the highlighted tasks.");
+      return false;
+    }
+
+    const missing = mode === "all" ? (shared.size ? null : tasks[0]) : tasks.find(t => !setOf(t.id).size);
+    if (missing) {
+      if (mode === "custom") { target = missing.id; refresh(); }
+      $("ctdAssign").scrollIntoView({ behavior: "smooth", block: "start" });
+      showToast("No students selected", "warning", mode === "all" ? "Select at least one student." : `Select students for "${missing.title}".`);
+      return false;
+    }
+    return true;
+  }
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    const btn = $("ctdSubmit");
+    btn.disabled = true;
+    const superID = $("superID").value;
+    const done = [];
+
+    for (const t of tasks) {
+      const fd = new FormData();
+      fd.append("title", t.title.trim());
+      fd.append("description", t.description.trim());
+      fd.append("due_date", t.due_date);
+      fd.append("priority", t.priority);
+      fd.append("superID", superID);
+      if (t.file) fd.append("attachment", t.file);
+      idsFor(t).forEach(id => fd.append("studentIDs[]", id));
+      try {
+        const res = await fetch(ENDPOINT, { method: "POST", body: fd });
+        const data = JSON.parse(await res.text());
+        if (data.status === "success") done.push(t.id);
+      } catch (_) {}
+    }
+
+    btn.disabled = false;
+    if (done.length) {
+      reloadApprovalReportTable();
+      reloadTaskTable();
+    }
+
+    if (done.length === tasks.length) {
+      close();
+      showToast("Success", "success", `${done.length} task${done.length > 1 ? "s" : ""} created and assigned.`);
+    } else {
+      tasks = tasks.filter(t => !done.includes(t.id));
+      renderQueue();
+      showToast(done.length ? "Partially created" : "Something went wrong", done.length ? "warning" : "error",
+        done.length ? `${done.length} created. ${tasks.length} failed — review and retry.` : "Please try again.");
+    }
+  });
+
+  function reset() {
+    tasks = [newTask()];
+    mode = "all";
+    target = null;
+    shared.clear();
+    perTask.clear();
+    searchEl.value = "";
+    searchEl.dispatchEvent(new Event("input"));
+    $("ctdMode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.mode === "all"));
+    renderQueue();
+  }
+
+  function open() {
+    reset();
+    overlay.classList.add("show");
+    drawer.classList.add("show");
+    drawer.setAttribute("aria-hidden", "false");
+    setTimeout(() => queueEl.querySelector("[data-f=title]")?.focus(), 300);
+  }
+
+  function close() {
+    drawer.classList.remove("show");
+    overlay.classList.remove("show");
+    drawer.setAttribute("aria-hidden", "true");
+  }
+
+  createTaskBtn.addEventListener("click", open);
+  $("ctdClose").addEventListener("click", close);
+  $("ctdCancel").addEventListener("click", close);
+  overlay.addEventListener("click", close);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && drawer.classList.contains("show")) close();
+  });
+    reset();
+  window.openCreateDrawer = open;
+  window.closeCreateDrawer = close;
+})();
+
 // edit tasks
 
 descField.addEventListener('input', () => {
@@ -3004,33 +3329,30 @@ descField.addEventListener('input', () => {
   charCounter.classList.toggle('near-limit', len >= 270);
 });
 
-document.getElementById('editTaskForm').addEventListener('submit', function () {
-  const btn = document.getElementById('editTaskSubmitBtn');
-  btn.disabled = true;
-  btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Updating...';
-});
-
 document.getElementById("editTaskForm").addEventListener("submit", function (e) {
     e.preventDefault();
 
-    const formData = new FormData(this);
+    const btn = document.getElementById("editTaskSubmitBtn");
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Updating...';
 
-    fetch("functions/updateTask.php", {
-        method: "POST",
-        body: formData
-    })
-    .then(res => res.json())
-    .then(data => {
-        showToast(data.message,"success");
+    fetch("functions/updateTask.php", { method: "POST", body: new FormData(this) })
+        .then(res => res.json())
+        .then(data => {
+            showToast(data.message, data.status === "success" ? "success" : "error");
 
-        if (data.status === "success") {
-            // location.reload();
-            showToast("Task updated successfully.", "success");
-            reloadTaskTable();
-            editTaskContainer.classList.remove("show");
-            overlay.classList.remove("show");
-        }
-    });
+            if (data.status === "success") {
+                reloadTaskTable();
+                editTaskContainer.classList.remove("show");
+                overlay.classList.remove("show");
+            }
+        })
+        .catch(() => showToast("Something went wrong", "error"))
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = original;
+        });
 });
 
 closeEditTask.addEventListener("click", () => {

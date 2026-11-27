@@ -51,3 +51,106 @@ function sendEvaluationEmail($toEmail, $studentName, $finalScore, $recommendatio
         return false;
     }
 }
+
+
+function sendTaskStatusEmail($toEmail, $studentName, $taskTitle, $status, $feedback = '')
+{
+    $mail = new PHPMailer(true);
+
+    try {
+        $mail->isSMTP();
+        $mail->Host = 'smtp.gmail.com';
+        $mail->SMTPAuth = true;
+
+        $mail->Username = MAIL_USERNAME;
+        $mail->Password = MAIL_PASSWORD;
+
+        $mail->SMTPSecure = 'tls';
+        $mail->Port = 587;
+
+        $mail->setFrom(MAIL_USERNAME, 'Granby OJT System Tracking System');
+        $mail->addAddress($toEmail, $studentName);
+
+        $approved = ($status === 'APPROVED');
+
+        $studentName = htmlspecialchars($studentName);
+        $taskTitle   = htmlspecialchars($taskTitle);
+        $feedbackHtml = !empty($feedback)
+            ? "<p><b>Supervisor Feedback:</b><br>" . nl2br(htmlspecialchars($feedback)) . "</p>"
+            : "";
+
+        $mail->isHTML(true);
+        $mail->Subject = $approved
+            ? "Task Approved: {$taskTitle}"
+            : "Task Rejected: {$taskTitle}";
+
+        if ($approved) {
+            $mail->Body = "
+                <h2>Task Approved</h2>
+                <p>Good day <b>{$studentName}</b>,</p>
+                <p>Your task <b>{$taskTitle}</b> has been <b style='color:#16a34a'>approved</b> by your supervisor.</p>
+                {$feedbackHtml}
+                <br>
+                <p>Great work! You may log in to view your task progress.</p>
+            ";
+        } else {
+            $mail->Body = "
+                <h2>Task Rejected</h2>
+                <p>Good day <b>{$studentName}</b>,</p>
+                <p>Your task <b>{$taskTitle}</b> has been <b style='color:#dc2626'>rejected</b> by your supervisor.</p>
+                {$feedbackHtml}
+                <br>
+                <p>Please review the feedback, make the necessary changes, and resubmit your task.</p>
+            ";
+        }
+
+        $mail->send();
+        return true;
+
+    } catch (\Throwable $e) {
+        error_log("Task status mail error: " . $e->getMessage());
+        return false;
+    }
+}
+
+
+function sendEscalationEmail($toEmail, $hrName, $studentName, $studentID, $supervisorName)
+{
+    $mail = new PHPMailer(true);
+
+    try {
+        $mail->isSMTP();
+        $mail->Host = 'smtp.gmail.com';
+        $mail->SMTPAuth = true;
+        $mail->Username = MAIL_USERNAME;
+        $mail->Password = MAIL_PASSWORD;
+        $mail->SMTPSecure = 'tls';
+        $mail->Port = 587;
+
+        $mail->setFrom(MAIL_USERNAME, 'Granby OJT System Tracking System');
+        $mail->addAddress($toEmail, $hrName);
+
+        $hrName         = htmlspecialchars($hrName);
+        $studentName    = htmlspecialchars($studentName);
+        $studentID      = htmlspecialchars($studentID);
+        $supervisorName = htmlspecialchars($supervisorName);
+
+        $mail->isHTML(true);
+        $mail->Subject = "Student Escalated: {$studentName}";
+        $mail->Body = "
+            <h2>Student Escalated to HR</h2>
+            <p>Good day <b>{$hrName}</b>,</p>
+            <p>Supervisor <b>{$supervisorName}</b> has escalated the following student for HR attention:</p>
+            <p><b>Student:</b> {$studentName} ({$studentID})</p>
+            <br>
+            <p>Please log in to the system to review the student's attendance, tasks, and performance.</p>
+        ";
+
+        $mail->send();
+        return true;
+
+    } catch (\Throwable $e) {
+        error_log("Escalation mail error: " . $e->getMessage());
+        return false;
+    }
+}

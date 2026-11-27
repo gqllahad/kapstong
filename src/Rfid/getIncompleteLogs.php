@@ -12,9 +12,14 @@ $superID = $_SESSION['superID'] ?? null;
 
 $sql = "
     SELECT l.attendanceID, l.studentID, o.name, l.log_date,
-           l.first_time_in, l.lunch_break_out, l.lunch_break_in,l.ack_at, l.ack_time_out, l.ack_note
+           l.first_time_in, l.lunch_break_out, l.lunch_break_in, l.ack_at, l.ack_time_out, l.ack_note,
+           CASE sp.shift_type
+               WHEN 'AM' THEN (SELECT setting_value FROM attendance_settings WHERE setting_key = 'am_time_out')
+               ELSE (SELECT setting_value FROM attendance_settings WHERE setting_key = 'afternoon_time_out')
+           END AS default_out
     FROM attendance_logs l
     LEFT JOIN ojtstudent o ON o.studentID = l.studentID
+    LEFT JOIN student_progress sp ON sp.studentID = l.studentID
     WHERE l.current_state = 'INCOMPLETE' AND l.final_time_out IS NULL";
 
 if ($role === 'supervisor') {

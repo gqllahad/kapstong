@@ -4,6 +4,8 @@ require_once("../../auth/supervisor_auth.php");
 require_once("../../Shared/kapstongConnection.php");
 require_once("../../Shared/functions.php");
 
+require_once("../../Mail/mailer.php");
+
 header('Content-Type: application/json');
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -117,6 +119,26 @@ if ($stmt->execute()) {
     );
 
     $log->execute();
+
+    $notifStmt = $conn->prepare("
+        INSERT INTO notifications (userID, title, message, type)
+        VALUES (?, ?, ?, ?)
+    ");
+    $notifTitle = ($status === "APPROVED") ? "Task Approved" : "Task Rejected";
+    $notifMsg   = "Your task '{$task['title']}' was " . strtolower($status) . " by your supervisor.";
+    $notifType  = "TASK";
+    $notifStmt->bind_param("ssss", $task['studentID'], $notifTitle, $notifMsg, $notifType);
+    $notifStmt->execute();
+
+    // email
+    $emailStmt = $conn->prepare("SELECT email, name FROM users WHERE studentID = ?");
+    $emailStmt->bind_param("s", $task['studentID']);
+    $emailStmt->execute();
+    $student = $emailStmt->get_result()->fetch_assoc();
+
+    if ($student && !sendTaskStatusEmail($student['email'], $student['name'], $task['title'], $status, $feedback)) {
+        error_log("Task status email failed for task $taskID");
+    }
 
     echo json_encode([
         "status" => "success",

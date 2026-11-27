@@ -181,6 +181,15 @@ if ($row = $result->fetch_assoc()) {
         <div class="approval-section">
 
         <div class="rfid-section">
+            <label for="approveShift">Work Schedule</label>
+            <select id="approveShift">
+                <option value="FULL">Full day</option>
+                <option value="AM">Half day: morning (AM)</option>
+                <option value="PM">Half day: afternoon (PM)</option>
+            </select>
+        </div>
+
+        <div class="rfid-section">
          <label>Scan RFID Card</label>
             <input 
                 type="text" 

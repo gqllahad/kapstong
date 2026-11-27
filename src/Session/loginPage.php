@@ -1,6 +1,12 @@
 <?php
 include("../Shared/kapstongConnection.php");
 include("../Shared/functions.php");
+require_once("../Shared/kiosk_auth.php");
+
+if (getKioskID($conn) !== null) {
+    header("Location: ../Rfid/kiosk.php");
+    exit;
+}
 
 $invaderLogin = false;
 $wrongPassword = false;

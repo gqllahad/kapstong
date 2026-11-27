@@ -27,8 +27,6 @@ if (!$attendanceID || !in_array($action, ['acknowledge', 'count', 'void'], true)
 }
 $note = trim($_POST['note'] ?? '');
 
-$MAX_HOURS_PER_DAY = (int) getAttendanceSetting($conn, 'max_hours_per_day', 8);
-$lunchStart = getAttendanceSetting($conn, 'morning_time_out', '12:00:00');
 $lunchBreakTime    = (int) getAttendanceSetting($conn, 'lunch_break_minutes', 60);
 $defaultTimeOut    = getAttendanceSetting($conn, 'afternoon_time_out', '17:00:00');
 $afternoonIn       = getAttendanceSetting($conn, 'afternoon_time_in', '13:00:00');
@@ -49,6 +47,15 @@ try {
     }
 
     $studentID = $row['studentID'];
+
+    $sh = $conn->prepare("SELECT shift_type FROM student_progress WHERE studentID = ? LIMIT 1");
+    $sh->bind_param("s", $studentID);
+    $sh->execute();
+    $shift = $sh->get_result()->fetch_column() ?: 'FULL';
+
+    if ($shift === 'AM') {
+        $defaultTimeOut = getAttendanceSetting($conn, 'am_time_out', '12:00:00');
+    }
 
     if ($action === 'acknowledge') {
         if ($role !== 'supervisor') { $conn->rollback(); out(false, "Only supervisors can acknowledge."); }
@@ -108,13 +115,15 @@ try {
         $lo = strtotime($row['lunch_break_out']);
         $worked -= $row['lunch_break_in']
             ? (strtotime($row['lunch_break_in']) - $lo)
-            : min($outTs - $lo, $lunchBreakTime * 60);
-    } elseif (date('H:i:s', $firstIn) < $lunchStart && $timeOutTime > $afternoonIn) {
-        $worked -= $lunchBreakTime * 60;
+            : max(0, min($outTs - $lo, $lunchBreakTime * 60));
+    } elseif ($shift === 'FULL') {
+        $winEnd   = strtotime($row['log_date'] . ' ' . $afternoonIn);
+        $winStart = $winEnd - $lunchBreakTime * 60;
+        $worked  -= max(0, min($outTs, $winEnd) - max($firstIn, $winStart));
     }
 
     $hours = round(max($worked, 0) / 3600, 2);
-    $hours = min($hours, $MAX_HOURS_PER_DAY);
+    $hours = min($hours, getDailyHourCap($conn, $studentID));
     $hours = roundHoursWithThreshold($hours);
 
     $o = $conn->prepare("SELECT superID FROM student_supervisor WHERE studentID = ? AND status = 'ACTIVE' LIMIT 1");

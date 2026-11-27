@@ -251,21 +251,18 @@ input.addEventListener("input", function () {
             lastScanTime = now;
 
             fetch("rfid_login.php", {
-    method: "POST",
-    headers: {
-        "Content-Type": "application/x-www-form-urlencoded"
-    },
-    body: "rfid=" + encodeURIComponent(rfid)
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: "rfid=" + encodeURIComponent(rfid)
 })
 .then(res => res.text())
 .then(data => {
 
-    const isSuccess =
-        data.includes("SUCCESS") ||
-        data.includes("TIME IN") ||
-        data.includes("TIME OUT");
+    const isSuccess = /SUCCESS|LUNCH BREAK STARTED|RETURNED FROM LUNCH/.test(data);
 
-    showToast(data.message || data, isSuccess);
+    showToast(data, isSuccess);
 
     input.value = "";
     input.focus();
@@ -273,7 +270,7 @@ input.addEventListener("input", function () {
     isSubmitting = false;
 })
 .catch(err => {
-    showToast(data.message || data, false);
+    showToast("Server error. Try again.", false);
     isSubmitting = false;
 });
         }
@@ -353,7 +350,7 @@ function submitEmergencyTimeout() {
         showToast(data.message, data.success);
     })
     .catch(err => {
-        showToast("SERVER ERROR", false);
+        showToast('Server error. Try again.', false);
     });
 }
 
@@ -420,7 +417,7 @@ function loadIncompleteLogs() {
 
             box.innerHTML = rows.map(r => {
                 const acked = !!r.ack_at;
-                const time  = acked ? r.ack_time_out.slice(0, 5) : "17:00";
+                const time = acked ? r.ack_time_out.slice(0, 5) : (r.default_out || "17:00").slice(0, 5);
 
                 const controls = IS_ADMIN
                     ? `<input type="time" class="inc-time" value="${time}">
@@ -481,7 +478,7 @@ function resolveLog(id, action, timeOut, note) {
     return fetch("resolveIncompleteLog.php", { method: "POST", body })
         .then(r => r.json())
         .then(res => {
-            showToast(res.message, res.success ? "success" : "error");
+            showToast(res.message, res.success)
             if (res.success) loadIncompleteLogs(true);
         })
         .catch(err => {
@@ -626,7 +623,7 @@ function submitManualAttendance(){
         showToast(data.message, data.success);
     })
     .catch(err => {
-        showToast("SERVER ERROR", false);
+        showToast('Server error. Try again.', false);
     });
 }
 

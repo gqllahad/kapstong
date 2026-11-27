@@ -9,6 +9,11 @@ $prg_acro = $_POST['prg_acro'] ?? null;
 $prg_department = $_POST['prg_department'] ?? null;
 $prg_department_code = $_POST['prg_department_code'] ?? null;
 $status = $_POST['prg_status'] ?? 'ACTIVE';
+$defHours = (int)($_POST['default_hours_per_day'] ?? 8);
+if ($defHours < 1 || $defHours > 12) {
+    echo json_encode(["success" => false, "message" => "Hours per day must be between 1 and 12."]);
+    exit;
+}
 
 if (
     empty($prg_name) ||
@@ -43,17 +48,18 @@ if ($result->num_rows > 0) {
 }
 
 $sql = "INSERT INTO program 
-        (prg_name, prg_acro, prg_department, prg_department_code, status)
-        VALUES (?, ?, ?, ?, ?)";
+        (prg_name, prg_acro, prg_department, prg_department_code, default_hours_per_day, status)
+        VALUES (?, ?, ?, ?, ?, ?)";
 
 $stmt = $conn->prepare($sql);
 
 $stmt->bind_param(
-    "sssss",
+    "ssssis",
     $prg_name,
     $prg_acro,
     $prg_department,
     $prg_department_code,
+    $defHours,
     $status
 );
 

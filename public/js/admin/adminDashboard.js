@@ -44,6 +44,9 @@ const layout = {
 
 // search tables
 let searchTimer;
+let settingsTimer;
+let programsTimer;
+
 const tableBody = document.getElementById("approvalTableBody");
 // const unTableBody = document.getElementById("unverifiedTableBody");
 const allStudentBody = document.getElementById("allStudentBody");
@@ -54,8 +57,8 @@ const activityLogBody = document.getElementById("activityLogTableBody");
 const overlay = document.getElementById("overlay");
 
 const allStudent = document.getElementById("all-student-modal");
-const allStudentBtn = document.getElementById("viewAllStudentsBtn");
-const allStudentClose = document.getElementById("closeAllStudentModal");
+// const allStudentBtn = document.getElementById("viewAllStudentsBtn");
+// const allStudentClose = document.getElementById("closeAllStudentModal");
 
 // eval
 let currentEvalID = null;
@@ -66,7 +69,6 @@ const closeEvalPreview = document.getElementById("closeEvalPreview");
 const studentApplicationView = document.getElementById("student-application-view");
 // const studentApplicationViewBtn = document.getElementById("student-application-view-btn");
 // const studentApplicationClose = document.getElementById("closeStudentViewModal");
-let previousModal = null;
 
 const studentApplicationApprove = document.getElementById("student-application-approve");
 // const studentApplicationApproveBtn = document.getElementById("student-application-approve-btn");
@@ -81,8 +83,10 @@ const studentApplicationReject = document.getElementById("student-application-re
 // const allUnverifiedClose = document.getElementById("closeAllUnverifiedModal");
 
 const allSupervisor = document.getElementById("all-supervisor-modal");
-const allSupervisorBtn = document.getElementById("viewAllSupervisorBtn");
-const allSupervisorClose = document.getElementById("closeAllSupervisorModal");
+// const allSupervisorBtn = document.getElementById("viewAllSupervisorBtn");
+// const allSupervisorClose = document.getElementById("closeAllSupervisorModal");
+
+const allPendingApproval = document.getElementById("approvalTableContainer");
 
 const superCreate = document.getElementById("supervisor-container");
 const superCreateBtn = document.getElementById("supervisor-btn");
@@ -98,6 +102,7 @@ const superAssignedViewClose = document.getElementById("closeAllAssignedStudentM
 
 const attendanceRecords = document.getElementById("attendance-records");
 const manualRecords = document.getElementById("manual-attention");
+const forgetAttendance = document.getElementById("forget-attendance");
 
 const AssignStudent = document.getElementById("assign-student-container");
 const AssignStudentBtn = document.getElementById("assign-student-btn");
@@ -281,10 +286,9 @@ function reloadAllCharts() {
 
 function viewUser(studentID, source) {
 
-    previousModal = source;
+  
 
     if (source === "allStudent") {
-        allStudent.classList.remove("show");
         studentApplicationView.classList.add("show");
     }
     // if(source === "UnverifiedStudent"){
@@ -292,7 +296,6 @@ function viewUser(studentID, source) {
     //     studentApplicationView.classList.add("show");
     // }
     if(source === "supervisorView"){
-        superAssignedView.classList.remove("show");
         studentApplicationView.classList.add("show");
     }
     if(source === "main"){
@@ -301,7 +304,7 @@ function viewUser(studentID, source) {
     
     overlay.classList.add("show");
 
-        studentApplicationView.innerHTML = '';
+    studentApplicationView.innerHTML = '';
 
     
     fetch("functions/getStudentData.php", {
@@ -374,7 +377,6 @@ function submitRFIDRegister()
 
 function viewSupervisor(superID) {
     
-    allSupervisor.classList.remove("show");
     superView.classList.add("show");
     overlay.classList.add("show");
 
@@ -416,12 +418,9 @@ function viewAssignedStudents(superID) {
 }
 
 function refreshAssignedStudent() {
-
     AssignStudent.classList.remove("show");
     superView.classList.remove("show");
     superAssignedView.classList.remove("show");
-    allSupervisor.classList.remove("show");
-    overlay.classList.remove("show");
 }
 
 function approveUser(studentID) {
@@ -516,8 +515,9 @@ function approveStudent(studentID) {
         headers: {
             "Content-Type": "application/x-www-form-urlencoded"
         },
-        body: "studentID=" + encodeURIComponent(studentID) + 
-              "&rfid=" + encodeURIComponent(rfid)
+        body: "studentID=" + encodeURIComponent(studentID) +
+                "&rfid=" + encodeURIComponent(rfid) +
+                "&shift_type=" + encodeURIComponent(document.getElementById("approveShift")?.value || "FULL")
     })
     .then(res => res.text())
     .then(response => {
@@ -645,19 +645,13 @@ function rejectStudent(studentID) {
 }
 
 function closeSuperViewModal() {
-
     superView.classList.remove("show");
-     allSupervisor.classList.add("show");
-
-    overlay.classList.add("show");
-    
+    overlay.classList.remove("show");
 }
 
 function closeSuperAssignedViewModal() {
-
     superAssignedView.classList.remove("show");
     superView.classList.add("show");
-
 }
 
 function closeApproveModal() {
@@ -689,23 +683,8 @@ function closeModal() {
 
    studentApplicationView.classList.remove("show");
 
-    if (previousModal === "allStudent") {
-        allStudent.classList.add("show");
-        overlay.classList.add("show");
-    } 
-    // else if(previousModal === "UnverifiedStudent") {
-    //     allUnverified.classList.add("show");
-    //     overlay.classList.add("show");
-    // }
-    else if(previousModal === "supervisorView"){
-        superView.classList.add("show");
-        overlay.classList.add("show");
+    overlay.classList.remove("show");
 
-    }else{
-        overlay.classList.remove("show");
-    }
-
-    previousModal = null;
 }
 
 function initSupervisorForm() {
@@ -1672,7 +1651,9 @@ function saveEvaluationSettings() {
     .then(data => {
         showToast("Save Evaluation Settings -", data.status ? "success" : "error", data.message);
         
+        
         if (data.status) {
+            refreshActiveEvaluationCard();
             setTimeout(() => {
                 evaluationSettings.classList.remove("show");
                 overlay.classList.remove("show");
@@ -1683,6 +1664,24 @@ function saveEvaluationSettings() {
     }).catch(() => {
     showToast("Server error occurred", "error", "Please try again.");
     });
+}
+
+function refreshActiveEvaluationCard() {
+
+    fetch("functions/getActiveEvaluation.php")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Failed to refresh evaluation card.");
+            }
+
+            return response.text();
+        })
+        .then(html => {
+            document.getElementById("currentEvalCard").innerHTML = html;
+        })
+        .catch(error => {
+            console.error(error);
+        });
 }
 
 // rfid settings
@@ -1704,7 +1703,7 @@ function loadRfidSettings() {
         document.getElementById("afternoon_time_in").value = data.afternoon_time_in;
         document.getElementById("afternoon_time_out").value = data.afternoon_time_out;
         document.getElementById("allowed_late_minutes").value = data.late_threshold_minutes;
-        document.getElementById("late_time").value = data.late_time;
+        document.getElementById("am_time_out").value = data.am_time_out;
 
         toggleRfidInputs(data.rfid_enabled);
     });
@@ -1718,7 +1717,7 @@ function toggleRfidInputs(isEnabled) {
         "afternoon_time_in",
         "afternoon_time_out",
         "allowed_late_minutes",
-        "late_time"
+        "am_time_out",
     ];
 
     inputs.forEach(id => {
@@ -1758,8 +1757,8 @@ function saveRfidSettings() {
         document.getElementById("allowed_late_minutes").value
     );
 
-    formData.append("late_time",
-        document.getElementById("late_time").value
+    formData.append("am_time_out",
+        document.getElementById("am_time_out").value
     );
 
     fetch("functions/saveRfidSettings.php", {
@@ -1793,12 +1792,6 @@ function toLocalISO(d) {
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-function nextDay(dateStr) {
-    const d = new Date(dateStr + "T00:00:00");
-    d.setDate(d.getDate() + 1);
-    return toLocalISO(d);
-}
-
 function academicYearFor(dateStr) {
     const [y, m] = dateStr.split("-").map(Number);
     return m >= 6 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
@@ -1806,30 +1799,17 @@ function academicYearFor(dateStr) {
 
 document.addEventListener("DOMContentLoaded", () => {
     const start = document.getElementById("settingStart");
-    const end   = document.getElementById("settingEnd");
     const ay    = document.getElementById("academicYear");
-
     if (!start) return;
 
     start.addEventListener("change", () => {
-        if (!start.value) {
-            end.value = "";
-            ay.value = "";
-        } else {
-            ay.value = academicYearFor(start.value);
-            if (end.value && end.value <= start.value) end.value = ""; 
-        }
-        applySettingsDateRules();
+        ay.value = start.value ? academicYearFor(start.value) : "";
     });
+    applySettingsDateRules();
 });
 
 function applySettingsDateRules() {
-    const start = document.getElementById("settingStart");
-    const end   = document.getElementById("settingEnd");
-
-    start.min = toLocalISO(new Date()); 
-    end.disabled = !start.value;
-    end.min = start.value ? nextDay(start.value) : "";
+    document.getElementById("settingStart").min = toLocalISO(new Date());
 }
 
 function resetSettingsForm() {
@@ -1876,8 +1856,27 @@ function openEditSettingsModal(btn) {
     document.getElementById("edit_end_date").value       = btn.dataset.end;
     document.getElementById("edit_status").value         = btn.dataset.status;
 
+    updateEditEndDate();
     ojtSetup.classList.remove("show");
     editSettingsModal.classList.add("show");
+    
+}
+
+function updateEditEndDate() {
+    const start  = document.getElementById("edit_start_date").value;
+    const hours  = parseInt(document.getElementById("edit_required_hours").value);
+    const opt    = document.getElementById("edit_programID").selectedOptions[0];
+    const perDay = parseInt(opt?.dataset.hours) || 8;
+    const endEl  = document.getElementById("edit_end_date");
+    const ayEl   = document.getElementById("edit_academic_year");
+
+    ayEl.value = start ? academicYearFor(start) : "";
+
+    if (!document.getElementById("edit_programID").value || !start || !hours || hours < 1) {
+        endEl.value = "";
+        return;
+    }
+    endEl.value = calcEndDate(start, hours, perDay);
 }
 
 document.addEventListener("click", (e) => {
@@ -1890,6 +1889,16 @@ document.getElementById("closeEditSettingsModal").addEventListener("click", () =
     ojtSetup.classList.add("show");
 });
 
+function refreshProgramOptions() {
+    fetch("functions/getProgramOptions.php")
+        .then(res => res.text())
+        .then(html => {
+            document.getElementById("settingProgram").innerHTML = html;
+            document.getElementById("edit_programID").innerHTML = html;
+        })
+        .catch(() => showToast("Failed to refresh programs", "error", "Please try again."));
+}
+
 
 function updateOJTSettings() {
     const settingID     = document.getElementById("edit_settingID").value;
@@ -1901,12 +1910,12 @@ function updateOJTSettings() {
     const endDate       = document.getElementById("edit_end_date").value;
     const status        = document.getElementById("edit_status").value;
 
-    if (!settingID || !programID || !academicYear || !requiredHours || !startDate || !endDate) {
+    if (!settingID || !programID || !academicYear || !requiredHours || !startDate || !endDate || !semester) {
         showToast("Please complete all fields.", "error", "Please try again.");
         return;
     }
 
-    if (endDate <= startDate) {
+    if (endDate < startDate) {
         showToast("End date must be after the start date.", "error", "Please try again." );
         return;
     }
@@ -1918,7 +1927,6 @@ function updateOJTSettings() {
     formData.append("semester", semester);
     formData.append("required_hours", requiredHours);
     formData.append("start_date", startDate);
-    formData.append("end_date", endDate);
     formData.append("status", status);
 
     fetch("functions/updateOJTSettings.php", {
@@ -1928,11 +1936,15 @@ function updateOJTSettings() {
     })
     .then(res => res.json())
     .then(data => {
-        showToast(data.message, data.success ? "success" : "error", "Please try again." );
+        showToast(
+            data.message,
+            data.success ? "success" : "error",
+            data.success ? "Changes saved." : "Please try again."
+        );
 
         if (data.success) {
             editSettingsModal.classList.remove("show");
-            filterSettingsPrograms();  
+            filterSettingsPrograms(true);  
 
             setTimeout(() => {
                 ojtSetup.classList.add("show");
@@ -1963,7 +1975,7 @@ function saveOJTSettings() {
         return;
     }
 
-    if (endDate <= startDate) {
+    if (endDate < startDate) {
         showToast("End date must be after the start date.", "error" , "Please try again.");
         return;
     }
@@ -1974,7 +1986,6 @@ function saveOJTSettings() {
     formData.append("semester", semester);
     formData.append("required_hours", requiredHours);
     formData.append("start_date", startDate);
-    formData.append("end_date", endDate);
     formData.append("status", status);
 
     fetch("functions/saveOJTSettings.php", {
@@ -1989,7 +2000,7 @@ function saveOJTSettings() {
         if (data.success) {
             resetSettingsForm();
             document.getElementById("create-settings-modal").classList.remove("show");
-            filterSettingsPrograms();  
+            filterSettingsPrograms(true);  
 
             setTimeout(() => {
                 ojtSetup.classList.add("show");
@@ -2013,12 +2024,34 @@ function openCreateSettingsModal() {
     modal.classList.add("show");
 }
 
-function resetSettingsForm() {
-    ["settingProgram", "academicYear", "semester",
-     "requiredHours", "settingStart", "settingEnd"].forEach(id => {
-        document.getElementById(id).value = "";
-    });
-    document.getElementById("settingStatus").value = "ACTIVE";
+function calcEndDate(start, hours, perDay) {
+    const d = new Date(start + "T00:00:00");
+    let days = Math.ceil(hours / perDay);
+
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+    days--;
+
+    while (days > 0) {
+        d.setDate(d.getDate() + 1);
+        if (d.getDay() !== 0 && d.getDay() !== 6) days--;
+    }
+
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function updateEndDate() {
+    const start  = document.getElementById("settingStart").value;
+    const hours  = parseInt(document.getElementById("requiredHours").value);
+    const opt    = document.getElementById("settingProgram").selectedOptions[0];
+    const perDay = parseInt(opt?.dataset.hours) || 8;
+    const endEl  = document.getElementById("settingEnd");
+
+    if (!document.getElementById("settingProgram").value || !start || !hours || hours < 1) {
+        endEl.value = "";
+        return;
+    }
+    endEl.value = calcEndDate(start, hours, perDay);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -2029,14 +2062,22 @@ document.addEventListener("DOMContentLoaded", () => {
             ojtSetup.classList.add("show");
         });
     }
+
+    ["settingProgram", "requiredHours", "settingStart"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateEndDate);
+    });
+
+    ["edit_programID", "edit_required_hours", "edit_start_date"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateEditEndDate);
+    });
 });
 
-function filterSettingsPrograms() {
+function filterSettingsPrograms(immediate = false) {
     const department = document.getElementById("settingsFilter").value;
 
-    clearTimeout(searchTimer);
+    clearTimeout(settingsTimer);
 
-    searchTimer = setTimeout(() => {
+    settingsTimer = setTimeout(() => {
         filterSettingsBody.classList.add("fade-out");
 
         fetch("functions/filterSettings.php", {
@@ -2054,19 +2095,16 @@ function filterSettingsPrograms() {
             }, 200);
         })
         .catch(() => showToast("Failed to load data", "error", "Please try again."));
-    }, 300);
+    }, immediate ? 0 : 300);
 }
 
 
 // department management
 
-function filterPrograms() {
-
+function filterPrograms(immediate = false) {
     const department = document.getElementById("departmentFilter").value;
 
-    clearTimeout(searchTimer);
-
-    let value = this.value;
+    clearTimeout(programsTimer);
 
     searchTimer = setTimeout(() => {
      filterProgramsBody.classList.add("fade-out");
@@ -2076,12 +2114,12 @@ function filterPrograms() {
         headers: {
             "Content-Type": "application/x-www-form-urlencoded"
         },
-        body: "department=" + department
+        body: "department=" + encodeURIComponent(department)
     })
     .then(res => res.text())
     .then(data => {
 
-        setTimeout(() => {
+        programsTimer = setTimeout(() => {
                 filterProgramsBody.innerHTML = data;
 
                 filterProgramsBody.classList.remove("fade-out");
@@ -2160,7 +2198,8 @@ function updateProgram() {
             document.getElementById("prg_department_code").value = "";
             document.getElementById("prg_status").value = "";
 
-            filterPrograms();
+            filterPrograms(true);
+            refreshProgramOptions();
 
             setTimeout(() => {
                 departmentManagementModal.classList.remove("show");
@@ -2205,9 +2244,15 @@ function saveCourse() {
     const prg_department = document.getElementById("prg_department_create").value.trim();
     const prg_department_code = document.getElementById("prg_department_code_create").value.trim();
     const prg_status = document.getElementById("prg_status_create").value;
+    const prg_hours = document.getElementById("prg_hours_create").value;
 
     if (!prg_name || !prg_acro || !prg_department || !prg_department_code) {
         showToast("Please complete all fields.", "error", "Please try again");
+        return;
+    }
+
+    if (!prg_hours || prg_hours < 1 || prg_hours > 12) {
+        showToast("Hours per day must be between 1 and 12.", "error", "Please try again");
         return;
     }
 
@@ -2218,6 +2263,7 @@ function saveCourse() {
     formData.append("prg_department", prg_department);
     formData.append("prg_department_code", prg_department_code);
     formData.append("prg_status", prg_status);
+    formData.append("default_hours_per_day", prg_hours);
 
     fetch("functions/saveCourse.php", {
         method: "POST",
@@ -2238,13 +2284,15 @@ function saveCourse() {
             document.getElementById("prg_department_create").value = "";
             document.getElementById("prg_department_code_create").value = "";
             document.getElementById("prg_status_create").value = "ACTIVE";
+            document.getElementById("prg_hours_create").value = 8;
+
+            filterPrograms(true);
+            refreshProgramOptions();
 
             setTimeout(() => {
                 document.getElementById("create-course-modal").classList.remove("show");
                 departmentManagement.classList.add("show");
             }, 500);
-
-            
         }
 
     })
@@ -2483,15 +2531,13 @@ document.getElementById("approvalSearch").addEventListener("keyup", function () 
 overlay.addEventListener('click', () => {
     overlay.classList.remove('show');
 
-    allStudent.classList.remove("show");
     studentApplicationView.classList.remove("show");
     studentApplicationApprove.classList.remove("show");
     superCreate.classList.remove("show");
     studentApplicationReject.classList.remove("show");
-     allSupervisor.classList.remove("show");
+
     //   allUnverified.classList.remove("show");
       AssignStudent.classList.remove("show");
-      superView.classList.remove("show");
       ojtSetup.classList.remove("show")
 
       departmentManagement.classList.remove("show")
@@ -2506,6 +2552,7 @@ overlay.addEventListener('click', () => {
       lostRfidRegister.classList.remove("show");
       certificateComplete.classList.remove("show");
       document.getElementById("attendance-download-modal").classList.remove("show");
+       document.getElementById("confirmModal").classList.remove("show");
       document.getElementById("evalPreviewModal").classList.remove("show");
        AssignStudent.classList.remove("show");
         superView.classList.remove("show");
@@ -2513,17 +2560,45 @@ overlay.addEventListener('click', () => {
     //   document.getElementById("evaluation-download-modal").classList.remove("show");
 });
 
-allStudentBtn.addEventListener("click", () => {
-    overlay.classList.add("show");
 
-    allStudent.classList.add("show");
-});
 
-allStudentClose.addEventListener("click", () => {
-    overlay.classList.remove("show");
+function showAllPendingStudents(){
+    allPendingApproval.classList.add("show");
     allStudent.classList.remove("show");
+    allSupervisor.classList.remove("show");
+   
+    setActiveTab("pending");
+}
 
-});
+function showAllStudents(){
+    allStudent.classList.add("show");
+    allSupervisor.classList.remove("show");
+    allPendingApproval.classList.remove("show");
+
+    setActiveTab("allStudent");
+}
+
+function showAllSupervisor(){
+    
+    allSupervisor.classList.add("show");
+    allStudent.classList.remove("show");
+    allPendingApproval.classList.remove("show");
+
+    setActiveTab("allSupervisor");
+}
+
+
+// allStudentBtn.addEventListener("click", () => {
+//     overlay.classList.add("show");
+
+//     allStudent.classList.add("show");
+// });
+
+// allStudentClose.addEventListener("click", () => {
+//     overlay.classList.remove("show");
+//     allStudent.classList.remove("show");
+
+// });
 
 // allUnverifiedBtn.addEventListener("click", () => {
 //     overlay.classList.add("show");
@@ -2536,16 +2611,16 @@ allStudentClose.addEventListener("click", () => {
 //     allUnverified.classList.remove("show");
 // });
 
-allSupervisorBtn.addEventListener("click", () => {
-    overlay.classList.add("show");
+// allSupervisorBtn.addEventListener("click", () => {
+//     overlay.classList.add("show");
 
-    allSupervisor.classList.add("show");
-});
+//     allSupervisor.classList.add("show");
+// });
 
-allSupervisorClose.addEventListener("click", () => {
-    overlay.classList.remove("show");
-    allSupervisor.classList.remove("show");
-});
+// allSupervisorClose.addEventListener("click", () => {
+//     overlay.classList.remove("show");
+//     allSupervisor.classList.remove("show");
+// });
 
 
 
@@ -2749,39 +2824,69 @@ allSupervisorClose.addEventListener("click", () => {
 
 
 
-document.getElementById("allStudentSearch").addEventListener("keyup", function () {
+// document.getElementById("allStudentSearch").addEventListener("keyup", function () {
+//     clearTimeout(searchTimer);
+
+//     let value = this.value;
+
+//     searchTimer = setTimeout(() => {
+
+//         allStudentBody.classList.add("fade-out");
+
+//         fetch("functions/searchAllStudent.php", {
+//             method: "POST",
+//             headers: {
+//                 "Content-Type": "application/x-www-form-urlencoded"
+//             },
+//             body: "search=" + encodeURIComponent(value)+"&status=VERIFIED"
+//         })
+//         .then(res => res.text())
+//         .then(data => {
+//             setTimeout(() => {
+//                 allStudentBody.innerHTML = data;
+
+//                 allStudentBody.classList.remove("fade-out");
+//                 allStudentBody.classList.add("fade-in");
+
+//                 setTimeout(() => {
+//                     allStudentBody.classList.remove("fade-in");
+//                 }, 200);
+
+//             }, 200);
+//         });
+
+//     }, 300);
+// });
+
+
+function loadAllStudents() {
+    const search = document.getElementById("allStudentSearch").value;
+    const department = document.getElementById("studentDepartmentFilter").value;
+
     clearTimeout(searchTimer);
 
-    let value = this.value;
-
     searchTimer = setTimeout(() => {
-
         allStudentBody.classList.add("fade-out");
 
         fetch("functions/searchAllStudent.php", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: "search=" + encodeURIComponent(value)+"&status=VERIFIED"
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "search=" + encodeURIComponent(search) +
+                  "&department=" + encodeURIComponent(department) +
+                  "&status=VERIFIED"
         })
         .then(res => res.text())
         .then(data => {
             setTimeout(() => {
                 allStudentBody.innerHTML = data;
-
                 allStudentBody.classList.remove("fade-out");
                 allStudentBody.classList.add("fade-in");
-
-                setTimeout(() => {
-                    allStudentBody.classList.remove("fade-in");
-                }, 200);
-
+                setTimeout(() => allStudentBody.classList.remove("fade-in"), 200);
             }, 200);
-        });
-
+        })
+        .catch(() => showToast("Failed to load data", "error", "Please try again."));
     }, 300);
-});
+}
 
 document.getElementById("allSupervisorSearch").addEventListener("keyup", function () {
     clearTimeout(searchTimer);
@@ -3122,6 +3227,8 @@ function setActiveTab(tabName) {
 
 function showAttendanceRecords(){
     attendanceRecords.classList.add("show");
+    forgetAttendance.classList.remove("show");
+
     manualRecords.classList.remove("show");
 
     setActiveTab("attendance");
@@ -3129,10 +3236,91 @@ function showAttendanceRecords(){
 
 function showManualAttendance(){
     attendanceRecords.classList.remove("show");
+    forgetAttendance.classList.remove("show");
+
     manualRecords.classList.add("show");
 
     setActiveTab("manual");
 }
+
+function showForgetAttendance(){
+    attendanceRecords.classList.remove("show");
+    manualRecords.classList.remove("show");
+
+    forgetAttendance.classList.add("show");
+
+    setActiveTab("forget");
+}
+
+
+
+// forget
+
+function loadIncompleteLogs() {
+    const body = document.getElementById("manualFunctionBody");
+    if (!body) return;
+
+    fetch("functions/getIncompleteAdminLogs.php")
+        .then(res => res.text())
+        .then(html => { body.innerHTML = html; })
+        .catch(err => console.error("Incomplete logs fetch error:", err));
+}
+
+document.addEventListener("click", async e => {
+    const count   = e.target.closest(".inc-count");
+    const voidBtn = e.target.closest(".inc-void");
+
+    if (count && await confirmAction("Count this log?", `Time out will be set to ${count.dataset.time}.`))
+        resolveLog(count.dataset.id, "count", count.dataset.time);
+
+    if (voidBtn && await confirmAction("Void this log?", "No hours will be credited.", true))
+        resolveLog(voidBtn.dataset.id, "void");
+});
+
+
+function confirmAction(title, text, danger = false) {
+    return new Promise(resolve => {
+        const modal = document.getElementById("confirmModal");
+        const ok = document.getElementById("confirmOk");
+        const overlay = document.getElementById("overlay"); 
+
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmText").textContent = text;
+        ok.classList.toggle("danger", danger);
+        modal.classList.add("show");
+        overlay?.classList.add("show");
+
+        const close = result => {
+            modal.classList.remove("show");
+            overlay?.classList.remove("show");
+            resolve(result);
+        };
+        ok.onclick = () => close(true);
+    });
+}
+
+function resolveLog(id, action, timeOut, note) {
+    const body = new URLSearchParams({ attendanceID: id, action });
+    if (timeOut) body.append("time_out", timeOut);
+    if (note) body.append("note", note);
+
+    return fetch("functions/resolveIncompleteLog.php", { method: "POST", body })
+        .then(r => r.json())
+        .then(res => {
+            showToast(res.message, res.success);
+            if (res.success) loadIncompleteLogs();
+            document.getElementById("overlay")?.classList.remove("show");
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Request failed.", false);
+        });
+}
+
+document.getElementById("confirmCancel").addEventListener("click", () => {
+    document.getElementById("confirmModal").classList.remove("show");
+    overlay.classList.remove('show');
+});
 
 
 // reregister rfid
@@ -3382,13 +3570,19 @@ document.addEventListener('click', function (e) {
   if (!btn) return;
 
   const tabsBar = btn.closest('.supervisor-tabs');
+  if (!tabsBar) return;
+
   const content = tabsBar.nextElementSibling;
+  if (!content) return;
+
+  const panel = content.querySelector('#tab-' + btn.dataset.tab);
+  if (!panel) return;
 
   tabsBar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   content.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
 
   btn.classList.add('active');
-  content.querySelector('#tab-' + btn.dataset.tab).classList.add('active');
+  panel.classList.add('active');
 });
 
 
@@ -3439,7 +3633,7 @@ ojtSetupBtn.addEventListener("click", () => {
     overlay.classList.add("show");
     ojtSetup.classList.add("show");
 
-    filterSettingsPrograms();
+    filterSettingsPrograms(true);
 });
 closeOjtSetupBtn.addEventListener("click", () => {
     overlay.classList.remove("show");
@@ -3513,13 +3707,15 @@ closeEvalPreview.addEventListener("click", () => {
 // downloads laayout
 
 downloadAllStudentBtn.addEventListener("click", () => {
-    allStudent.classList.remove("show");
+    // allStudent.classList.remove("show");
+
     downloadAllStudent.classList.add("show");
+    overlay.classList.add("show");
 });
 
 closeDownloadAllStudent.addEventListener("click", () => {
     downloadAllStudent.classList.remove("show");
-    allStudent.classList.add("show");
+     overlay.classList.remove("show");
 });
 
 // downloadAllSupervisorBtn.addEventListener("click", () => {

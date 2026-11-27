@@ -531,16 +531,12 @@ h5 {
 }
 
 /* Coloured left border per card */
-.card.unverified-students {
-  border-left: 3px solid var(--danger);
-}
+
 .card.students {
   background: var(--navy-800);
   border-color: rgba(59, 130, 246, 0.4);
 }
-.card.unverified-supervisors {
-  border-left: 3px solid var(--success);
-}
+
 .card.supervisors {
   background: var(--navy-950);
   border-color: rgba(59, 130, 246, 0.35);
@@ -736,7 +732,6 @@ h5 {
 
 /* Line chart */
 .line-chart {
-  border-left: 3px solid var(--accent);
   min-height: 420px;
   position: relative;
 }
@@ -833,7 +828,6 @@ h5 {
 .pie-chart-card {
   background: var(--surface-card);
   border: 1px solid var(--surface-border);
-  border-left: 3px solid var(--accent);
   border-radius: var(--r-xl);
   padding: 22px;
   box-shadow: var(--shadow-sm);
@@ -2434,7 +2428,6 @@ td {
 .ojt-card-box {
   background: var(--navy-25);
   border: 1px solid var(--navy-100);
-  border-left: 4px solid var(--accent);
   border-radius: var(--r-lg);
   padding: 18px;
   box-shadow: var(--shadow-xs);
@@ -2482,7 +2475,6 @@ td {
 .eval-card {
   background: var(--navy-25);
   border: 1px solid var(--navy-100);
-  border-left: 4px solid var(--accent);
   border-radius: var(--r-lg);
   padding: 16px;
   box-shadow: var(--shadow-xs);
@@ -2617,7 +2609,6 @@ td {
 .rfid-section {
   background: var(--navy-25);
   border: 1px solid var(--navy-100);
-  border-left: 4px solid var(--accent);
   padding: 16px;
   border-radius: var(--r-lg);
   display: flex;
@@ -2785,7 +2776,6 @@ td {
   color: var(--gray-500);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  border-left: 3px solid var(--accent);
   padding-left: 8px;
   margin-bottom: 0;
   font-family: "Outfit", sans-serif;
