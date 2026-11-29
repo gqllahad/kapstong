@@ -1594,69 +1594,125 @@ function renderStudentMainAttendance($conn, $superID, $search = '', $status = ''
 
 
 // manual attendance inigo
-function renderManualAttendanceStudentList($conn, $superID, $role = 'supervisor'){
+// function renderManualAttendanceStudentList($conn, $superID, $role = 'supervisor'){
+
+//     if ($role === 'ADMIN') {
+//         $sql = "
+//             SELECT 
+//                 users.studentID,
+//                 users.name,
+//                 ojtstudent.course,
+//                 ojtstudent.yearLevel
+//             FROM users
+//             LEFT JOIN ojtstudent
+//                 ON users.studentID = ojtstudent.studentID
+//             WHERE users.role = 'student'
+//               AND users.isVerified = 'VERIFIED'
+//             ORDER BY users.name ASC
+//         ";
+//         $result = $conn->query($sql);
+//     } else {
+//         $sql = "
+//             SELECT 
+//                 users.studentID,
+//                 users.name,
+//                 ojtstudent.course,
+//                 ojtstudent.yearLevel
+//             FROM users
+//             INNER JOIN student_supervisor ss
+//                 ON users.studentID = ss.studentID
+//             LEFT JOIN ojtstudent
+//                 ON users.studentID = ojtstudent.studentID
+//             WHERE users.role = 'student'
+//               AND users.isVerified = 'VERIFIED'
+//               AND ss.superID = ?
+//               AND ss.status = 'ACTIVE'
+//             ORDER BY users.name ASC
+//         ";
+//         $stmt = $conn->prepare($sql);
+//         $stmt->bind_param('i', $superID);
+//         $stmt->execute();
+//         $result = $stmt->get_result();
+//     }
+
+//     $output = '<option value="">Select a student...</option>';
+
+//     if ($result->num_rows > 0) {
+//         while ($row = $result->fetch_assoc()) {
+//             $course = $row['course'] ?? 'No Course';
+//             $yearLevel = $row['yearLevel'] ?? '-';
+//             $studentID = $row['studentID'] ?? '';
+//             $name = $row['name'] ?? '';
+
+//             $sname = str_pad(e($name), 30, ' ');
+
+//             $output .= '
+//                   <option value="' . e($studentID) . '">
+//                     ' . e($name) . ' (' . e($course) . ')
+//                 </option>
+//             ';
+//         }
+//     } else {
+//         $output .= '<div class="empty-state">No students found</div>';
+//     }
+
+//     return $output;
+// }
+function renderManualAttendanceStudentList($conn, $superID, $role = 'supervisor') {
+
+    $today = date('Y-m-d');
+
+    $select = "
+        SELECT u.studentID, u.name, o.course, o.yearLevel,
+            NOT EXISTS (
+                SELECT 1 FROM attendance_logs al
+                WHERE al.studentID = u.studentID AND al.log_date = ?
+            ) AS noClockIn
+        FROM users u
+        LEFT JOIN ojtstudent o ON u.studentID = o.studentID
+    ";
+    $where = "WHERE u.role = 'student' AND u.isVerified = 'VERIFIED'
+              ORDER BY noClockIn DESC, u.name ASC";
 
     if ($role === 'ADMIN') {
-        $sql = "
-            SELECT 
-                users.studentID,
-                users.name,
-                ojtstudent.course,
-                ojtstudent.yearLevel
-            FROM users
-            LEFT JOIN ojtstudent
-                ON users.studentID = ojtstudent.studentID
-            WHERE users.role = 'student'
-              AND users.isVerified = 'VERIFIED'
-            ORDER BY users.name ASC
-        ";
-        $result = $conn->query($sql);
+        $stmt = $conn->prepare("$select $where");
+        $stmt->bind_param('s', $today);
     } else {
-        $sql = "
-            SELECT 
-                users.studentID,
-                users.name,
-                ojtstudent.course,
-                ojtstudent.yearLevel
-            FROM users
+        $stmt = $conn->prepare("
+            $select
             INNER JOIN student_supervisor ss
-                ON users.studentID = ss.studentID
-            LEFT JOIN ojtstudent
-                ON users.studentID = ojtstudent.studentID
-            WHERE users.role = 'student'
-              AND users.isVerified = 'VERIFIED'
-              AND ss.superID = ?
-              AND ss.status = 'ACTIVE'
-            ORDER BY users.name ASC
-        ";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param('i', $superID);
-        $stmt->execute();
-        $result = $stmt->get_result();
+                ON u.studentID = ss.studentID AND ss.superID = ? AND ss.status = 'ACTIVE'
+            $where
+        ");
+        $stmt->bind_param('si', $today, $superID);
     }
 
-    $output = '<option value="">Select a student...</option>';
+    $stmt->execute();
+    $result = $stmt->get_result();
 
-    if ($result->num_rows > 0) {
-        while ($row = $result->fetch_assoc()) {
-            $course = $row['course'] ?? 'No Course';
-            $yearLevel = $row['yearLevel'] ?? '-';
-            $studentID = $row['studentID'] ?? '';
-            $name = $row['name'] ?? '';
+    $out = '';
+    while ($row = $result->fetch_assoc()) {
+        $name     = $row['name'] ?? '';
+        $course   = $row['course'] ?? 'No course';
+        $id       = $row['studentID'] ?? '';
+        $flag     = $row['noClockIn'] ? 'No clock-in today' : '';
 
-            $sname = str_pad(e($name), 30, ' ');
+        $words    = preg_split('/\s+/', trim($name));
+        $initials = mb_strtoupper(mb_substr($words[0] ?? '', 0, 1) . mb_substr(end($words) ?: '', 0, 1));
+        $search   = mb_strtolower("$name $course $id");
 
-            $output .= '
-                  <option value="' . e($studentID) . '">
-                    ' . e($name) . ' (' . e($course) . ')
-                </option>
-            ';
-        }
-    } else {
-        $output .= '<div class="empty-state">No students found</div>';
+        $out .= '<li class="ma-item" role="option" aria-selected="false"'
+              . ' data-id="' . e($id) . '"'
+              . ' data-search="' . e($search) . '"'
+              . ($flag ? ' data-flag="1"' : '')
+              . ' onclick="pickManualStudent(this)">'
+              . '<span class="ma-avatar">' . e($initials) . '</span>'
+              . '<span class="ma-info"><b>' . e($name) . '</b><small>' . e($course) . ' · ' . e($id) . '</small></span>'
+              . ($flag ? '<span class="ma-flag">' . e($flag) . '</span>' : '')
+              . '</li>';
     }
 
-    return $output;
+    return $out ?: '<li class="ma-empty">No students found</li>';
 }
 
 function renderManualAttendanceWatchlist($conn, $threshold = 3, $daysWindow = 90) {
@@ -1758,6 +1814,59 @@ function renderManualAttendanceWatchlist($conn, $threshold = 3, $daysWindow = 90
     }
 
     return $summaryBar . "<div class='risk-list'>{$cardsHtml}</div>";
+}
+
+
+// emergency
+function renderEmergencyStudentList($conn, $superID, $role = 'supervisor') {
+
+    $today = date('Y-m-d');
+
+    $select = "
+        SELECT u.studentID, u.name, o.course, al.first_time_in
+        FROM attendance_logs al
+        INNER JOIN users u ON u.studentID = al.studentID
+        LEFT JOIN ojtstudent o ON o.studentID = u.studentID
+    ";
+    $where = "WHERE al.log_date = ? AND al.final_time_out IS NULL ORDER BY al.first_time_in ASC";
+
+    if ($role === 'ADMIN') {
+        $stmt = $conn->prepare("$select $where");
+        $stmt->bind_param('s', $today);
+    } else {
+        $stmt = $conn->prepare("
+            $select
+            INNER JOIN student_supervisor ss
+                ON ss.studentID = u.studentID AND ss.superID = ? AND ss.status = 'ACTIVE'
+            $where
+        ");
+        $stmt->bind_param('is', $superID, $today);
+    }
+
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    $out = '';
+    while ($row = $result->fetch_assoc()) {
+        $name   = $row['name'] ?? '';
+        $course = $row['course'] ?? 'No course';
+        $id     = $row['studentID'] ?? '';
+        $start  = strtotime($row['first_time_in']);
+
+        $words    = preg_split('/\s+/', trim($name));
+        $initials = mb_strtoupper(mb_substr($words[0] ?? '', 0, 1) . mb_substr(end($words) ?: '', 0, 1));
+        $search   = mb_strtolower("$name $course $id");
+
+        $out .= '<li class="em-item" role="option" aria-selected="false"'
+              . ' data-id="' . e($id) . '" data-search="' . e($search) . '"'
+              . ' onclick="pickEmergencyStudent(this)">'
+              . '<span class="em-avatar">' . e($initials) . '</span>'
+              . '<span class="em-info"><b>' . e($name) . '</b><small>' . e($course) . ' · ' . e($id) . '</small></span>'
+              . '<span class="em-hours" data-start="' . (int)$start . '"></span>'
+              . '</li>';
+    }
+
+    return $out ?: '<li class="em-empty">No students currently on duty</li>';
 }
 
 
@@ -4942,7 +5051,7 @@ function renderIncompleteLogs($conn, $superID = null)
         } else {
             $action = $acked
                 ? "<span style='color:#9CA3AF;'>—</span>"
-                : "<button class='inc-ack' data-id='$id' data-time='" . e($time) . "'>
+                : "<button class='inc-ack' id='inc-ack-btn' data-id='$id' data-time='" . e($time) . "'>
                        <i class='bx bx-check'></i> Acknowledge
                    </button>";
         }
