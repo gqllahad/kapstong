@@ -147,8 +147,6 @@ const reportFileInput = document.getElementById("reportFile");
 const submitReports = document.getElementById("submit-report");
 
 const uploadForm = document.querySelector('#uploadModal .modal-form');
-const uploadBtn = uploadForm.querySelector('.btn-upload');
-const cancelBtn = document.getElementById('cancelUploadModal');
 
 const saveBtn = document.getElementById('saveBtn');
 let confirmed = false;
@@ -626,7 +624,7 @@ function openTaskDetails(taskID) {
                 statusMessage.classList.add("task-message-approved");
 
                 statusMessage.innerText =
-                    "✅ This task has been approved by your supervisor.";
+                    " This task has been approved by your supervisor.";
 
             } else if (status === "REJECTED") {
 
@@ -634,7 +632,7 @@ function openTaskDetails(taskID) {
                  statusMessage.classList.add("task-message-rejected");
 
                 statusMessage.innerText =
-                    "❌ This task was rejected. Please review the feedback and resubmit.";
+                    " This task was rejected. Please review the feedback and resubmit.";
 
             } else if (status === "SUBMITTED") {
 
@@ -642,7 +640,7 @@ function openTaskDetails(taskID) {
                 statusMessage.classList.add("task-message-submitted");
 
                 statusMessage.innerText =
-                    "📤 Your task has been submitted and is awaiting supervisor review.";
+                    " Your task has been submitted and is awaiting supervisor review.";
 
 
             } else if (status === "IN PROGRESS") {
@@ -651,7 +649,7 @@ function openTaskDetails(taskID) {
                  statusMessage.classList.add("task-message-progress");
 
                 statusMessage.innerText =
-                    "⏳ This task is currently in progress. Complete it before the due date.";
+                    " This task is currently in progress. Complete it before the due date.";
 
             } else {
 
@@ -659,7 +657,7 @@ function openTaskDetails(taskID) {
                 statusMessage.classList.add("task-message-notstarted");
 
                 statusMessage.innerText =
-                    "📝 This task has not been started yet.";
+                    " This task has not been started yet.";
             }
 
             if (status === "REJECTED" || status === "SUBMITTED") {
@@ -1660,17 +1658,24 @@ changeFilesBtn?.addEventListener('click', () => {
     previewFilesModal.classList.remove('show'); 
 });
 
+if (uploadForm){
 uploadForm.addEventListener('submit', () => {
-  uploadBtn.classList.add('loading');
-  uploadBtn.querySelector('.btn-text').textContent = 'Uploading...';
-  cancelBtn.classList.add('disabled');
+    const uploadBtn = uploadForm.querySelector('.btn-upload');
+    const cancelBtn = document.getElementById('cancelUploadModal');
+    uploadBtn.classList.add('loading');
+    uploadBtn.querySelector('.btn-text').textContent = 'Uploading...';
+    cancelBtn.classList.add('disabled');
 });
 
 window.addEventListener('pageshow', () => {
-  uploadBtn.classList.remove('loading');
-  uploadBtn.querySelector('.btn-text').textContent = 'Upload';
-  cancelBtn.classList.remove('disabled');
+
+    const uploadBtn = uploadForm.querySelector('.btn-upload');
+    const cancelBtn = document.getElementById('cancelUploadModal');
+    uploadBtn.classList.remove('loading');
+    uploadBtn.querySelector('.btn-text').textContent = 'Upload';
+    cancelBtn.classList.remove('disabled');
 });
+}
 
 
 function showConfirm(message, okText = "Remove") {

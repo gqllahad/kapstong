@@ -120,6 +120,18 @@ foreach ($nameParts as $part) {
         </div>
     </div>
 
+    <!-- confirm modal -->
+     <div class="confirm-modal" id="confirmModal">
+        <div class="confirm-box">
+            <h3 id="confirmTitle"></h3>
+            <p id="confirmText"></p>
+            <div class="confirm-actions">
+                <button class="confirm-cancel" id="confirmCancel">Cancel</button>
+                <button class="confirm-ok" id="confirmOk">Confirm</button>
+            </div>
+        </div>
+    </div>
+
 
     <div class="layout">
         <!-- SIDEBAR -->
@@ -1716,6 +1728,15 @@ foreach ($nameParts as $part) {
 
                             </div>
 
+                            <div class="filter-group">
+                                <select id="reportsStatusFilter">
+                                    <option value="active" selected>Active</option>
+                                    <option value="evaluated">Evaluated</option>
+                                    <option value="archived">Archived</option>
+                                    <option value="all">All</option>
+                                </select>
+                            </div>
+                            
                         </div>
                     </div>
 
@@ -1737,8 +1758,8 @@ foreach ($nameParts as $part) {
                                 <?php
                                 $reportsSearch = $_POST['search'] ?? '';
                                 $reportsCourse = $_POST['course'] ?? '';
-                                echo renderEvaluationList($conn, $superID, $reportsSearch, $reportsCourse);
-                                ?>
+                                $reportsStatus = $_POST['status'] ?? 'active';
+                                echo renderEvaluationList($conn, $superID, $reportsSearch, $reportsCourse, $reportsStatus);?>
                             </tbody>
                         </table>
                     </div>

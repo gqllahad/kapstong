@@ -962,15 +962,11 @@ function renderStudentProgressList($conn, $superID, $search = '')
 
 // evaluations (sueprvisor)
 
-function renderEvaluationList($conn, $superID, $search = '', $reportsCourse = '')
+function renderEvaluationList($conn, $superID, $search = '', $reportsCourse = '', $status = 'active')
 {
 
 
-    $where = "
-    WHERE ss.superID = ?
-    AND ss.status = 'ACTIVE'
-";
-
+    $where = "WHERE ss.superID = ? AND ss.status = 'ACTIVE'";
     $params = [$superID];
     $types = "i";
 
@@ -1000,19 +996,32 @@ function renderEvaluationList($conn, $superID, $search = '', $reportsCourse = ''
         $params[] = $reportsCourse;
     }
 
-    $sql = "
-    SELECT
-        u.studentID,
-        u.name,
-        ojt.course
-    FROM student_supervisor ss
-    INNER JOIN ojtstudent ojt
-        ON ss.studentID = ojt.studentID
-    INNER JOIN users u
-        ON ss.studentID = u.studentID
-    $where
-    ORDER BY u.name ASC
-";
+
+    $finalized = "EXISTS (SELECT 1 FROM final_evaluation fe
+                          WHERE fe.studentID = ss.studentID AND fe.status = 'FINALIZED')";
+
+    switch ($status) {
+        case 'evaluated':
+            $where .= " AND COALESCE(sp.is_archived,0) = 0 AND $finalized";
+            break;
+        case 'archived':
+            $where .= " AND sp.is_archived = 1";
+            break;
+        case 'all':
+            break;
+        default:
+            $where .= " AND COALESCE(sp.is_archived,0) = 0 AND NOT $finalized";
+    }
+
+     $sql = "
+        SELECT u.studentID, u.name, ojt.course,
+            sp.completion_status, COALESCE(sp.is_archived,0) AS is_archived
+        FROM student_supervisor ss
+        INNER JOIN ojtstudent ojt ON ss.studentID = ojt.studentID
+        INNER JOIN users u ON ss.studentID = u.studentID
+        LEFT JOIN student_progress sp ON sp.studentID = ss.studentID
+        $where
+        ORDER BY u.name ASC";
 
     $stmt = $conn->prepare($sql);
 
@@ -1035,12 +1044,13 @@ function renderEvaluationList($conn, $superID, $search = '', $reportsCourse = ''
         $attendanceScore = calcAttendanceScore($conn, $studentID);
         $progressScore   = calcProgressScore($conn, $studentID);
 
-        $progressData = $conn->query("
-            SELECT completion_status
-            FROM student_progress
-            WHERE studentID = '$studentID'
-            LIMIT 1
-        ")->fetch_assoc();
+        // $progressData = $conn->query("
+        //     SELECT completion_status
+        //     FROM student_progress
+        //     WHERE studentID = '$studentID'
+        //     LIMIT 1
+        // ")->fetch_assoc();
+        $isArchived  = (int)$row['is_archived'] === 1;
 
         $taskResult = $conn->query("
             SELECT status
@@ -1148,7 +1158,7 @@ function renderEvaluationList($conn, $superID, $search = '', $reportsCourse = ''
 
         $isEvaluated = $evalCheck && $evalCheck->num_rows > 0;
 
-        $isCompleted = strtoupper($progressData['completion_status'] ?? '') === 'COMPLETED';
+        $isCompleted = strtoupper($row['completion_status'] ?? '') === 'COMPLETED';
 
         $output .= '
         <tr>
@@ -1181,9 +1191,10 @@ function renderEvaluationList($conn, $superID, $search = '', $reportsCourse = ''
                     View
                 </button>
                 
-                ' . ($isCompleted && !$isEvaluated ? '<button class="evaluate-btn"onclick="openFinalEvaluation(\'' . $studentID . '\')">Final Evaluation</button>' : '') . '
-
-                ' . ($isCompleted && $isEvaluated ? ' <button class="report-btn" onclick="viewFinalReport(\'' . $studentID . '\')">Evaluation Report</button>' : '') . '
+                ' . ($isCompleted && !$isEvaluated ? '<button class="evaluate-btn" onclick="openFinalEvaluation(\'' . $studentID . '\')">Final Evaluation</button>' : '') . '
+                ' . ($isEvaluated ? '<button class="report-btn" onclick="viewFinalReport(\'' . $studentID . '\')">Evaluation Report</button>' : '') . '
+                ' . ($isEvaluated && !$isArchived ? '<button class="archive-btn" onclick="archiveStudent(\'' . $studentID . '\', 1)">Archive</button>' : '') . '
+                ' . ($isArchived ? '<button class="archive-btn" onclick="archiveStudent(\'' . $studentID . '\', 0)">Unarchive</button>' : '') . '
                 </td>
 
             

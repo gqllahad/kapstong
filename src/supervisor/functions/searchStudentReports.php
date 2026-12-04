@@ -12,5 +12,6 @@ $userID = $_SESSION['user_id'];
 $superID = getSupervisorIDByUserID($conn, $userID);
 $reportsSearch = $_POST['search'] ?? '';
 $reportsCourse = $_POST['course'] ?? '';
+$status = $_POST['status'] ?? 'active';
 
-echo renderEvaluationList($conn, $superID, $reportsSearch, $reportsCourse);
+echo renderEvaluationList($conn, $superID, $reportsSearch, $reportsCourse, $status);

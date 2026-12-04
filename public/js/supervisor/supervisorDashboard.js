@@ -3569,37 +3569,79 @@ document.addEventListener("DOMContentLoaded", function () {
     fetchAttendance();
 });
 
+// document.addEventListener("DOMContentLoaded", function () {
+
+//     const searchInput = document.getElementById("reportsSearch");
+//     const courseFilter = document.getElementById("reportsCourseFilter");
+//     const tableBody = document.getElementById("evaluationBody");
+
+//     if (!searchInput || !tableBody || !courseFilter) return;
+
+//     let timer;
+
+//     function fetchReports() {
+
+//         const search = searchInput.value;
+//         const course = courseFilter.value;
+
+//         fetch("functions/searchStudentReports.php", {
+//             method: "POST",
+//             headers: {
+//                 "Content-Type": "application/x-www-form-urlencoded"
+//             },
+//             body:
+//                 "search=" + encodeURIComponent(search) +
+//                 "&course=" + encodeURIComponent(course)
+//         })
+//         .then(res => res.text())
+//         .then(data => {
+//             tableBody.innerHTML = data;
+//         })
+//         .catch(err => {
+//             console.error("Reports fetch error:", err);
+//         });
+//     }
+
+//     window.fetchReports = fetchReports;
+
+//     searchInput.addEventListener("keyup", function () {
+//         clearTimeout(timer);
+//         timer = setTimeout(fetchReports, 300);
+//     });
+
+//     courseFilter.addEventListener("change", fetchReports);
+
+//     fetchReports();
+// });
+
+
+
 document.addEventListener("DOMContentLoaded", function () {
 
-    const searchInput = document.getElementById("reportsSearch");
+    const searchInput  = document.getElementById("reportsSearch");
     const courseFilter = document.getElementById("reportsCourseFilter");
-    const tableBody = document.getElementById("evaluationBody");
+    const statusFilter = document.getElementById("reportsStatusFilter");
+    const tableBody    = document.getElementById("evaluationBody");
 
-    if (!searchInput || !tableBody || !courseFilter) return;
+    if (!searchInput || !tableBody || !courseFilter || !statusFilter) return;
 
     let timer;
 
     function fetchReports() {
-
-        const search = searchInput.value;
-        const course = courseFilter.value;
+        const body = new URLSearchParams({
+            search: searchInput.value,
+            course: courseFilter.value,
+            status: statusFilter.value
+        });
 
         fetch("functions/searchStudentReports.php", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body:
-                "search=" + encodeURIComponent(search) +
-                "&course=" + encodeURIComponent(course)
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body
         })
         .then(res => res.text())
-        .then(data => {
-            tableBody.innerHTML = data;
-        })
-        .catch(err => {
-            console.error("Reports fetch error:", err);
-        });
+        .then(data => { tableBody.innerHTML = data; })
+        .catch(err => console.error("Reports fetch error:", err));
     }
 
     window.fetchReports = fetchReports;
@@ -3610,11 +3652,35 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     courseFilter.addEventListener("change", fetchReports);
+    statusFilter.addEventListener("change", fetchReports);
 
     fetchReports();
 });
 
+async function archiveStudent(studentID, archive) {
+    const confirmed = await confirmAction(
+        archive ? "Archive Student" : "Restore Student",
+        archive
+            ? "This student will be moved to the archive."
+            : "This student will be moved back to the list."
+    );
 
+    if (!confirmed) return;
+
+    try {
+        const res = await fetch("functions/archive_student.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ studentID, archive })
+        });
+        const data = await res.json();
+
+        if (data.success) window.fetchReports();
+        else console.error("Archive failed");
+    } catch (err) {
+        console.error(err);
+    }
+}
 
 // (function () {
 
