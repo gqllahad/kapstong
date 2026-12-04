@@ -8,6 +8,22 @@ require_once __DIR__ . '/../../PHPMailer/src/Exception.php';
 
 require_once __DIR__ . '/../Shared/config.php';
 
+
+function createMailer(): PHPMailer
+{
+    $mail = new PHPMailer(true);
+    $mail->isSMTP();
+    $mail->Host       = 'smtp.gmail.com';
+    $mail->SMTPAuth   = true;
+    $mail->Username   = MAIL_USERNAME;
+    $mail->Password   = MAIL_PASSWORD;
+    $mail->SMTPSecure = 'tls';
+    $mail->Port       = 587;
+    $mail->setFrom(MAIL_USERNAME, 'Granby OJT System Tracking System');
+    $mail->isHTML(true);
+    return $mail;
+}
+
 function sendEvaluationEmail($toEmail, $studentName, $finalScore, $recommendationText)
 {
     $mail = new PHPMailer(true);
@@ -154,3 +170,53 @@ function sendEscalationEmail($toEmail, $hrName, $studentName, $studentID, $super
         return false;
     }
 }
+
+
+function sendPendingReminderEmail($toEmail, array $students, int $days)
+{
+    try {
+        $mail = createMailer(); 
+        $mail->addAddress($toEmail);
+
+        $rows = '';
+        foreach ($students as $s) {
+            $rows .= "<li><b>" . htmlspecialchars($s['fullName']) . "</b> ("
+                   . htmlspecialchars($s['studentID']) . ") - submitted "
+                   . date('M d, Y', strtotime($s['submitted_at'])) . "</li>";
+        }
+
+        $mail->Subject = "Reminder: {$days}-day pending verification";
+        $mail->Body = "
+            <h2>Pending Student Verification</h2>
+            <p>These students have been waiting <b>{$days} days</b> for document verification:</p>
+            <ul>{$rows}</ul>
+            <p>Please log in to review their documents.</p>
+        ";
+        $mail->send();
+        return true;
+    } catch (\Throwable $e) {
+        error_log("Pending reminder mail error: " . $e->getMessage());
+        return false;
+    }
+}
+
+
+function sendNewDocumentsEmail($toEmail, $studentName, $studentID)
+{
+    try {
+        $mail = createMailer();
+        $mail->addAddress($toEmail);
+        $mail->Subject = "New documents submitted: " . $studentName;
+        $mail->Body = "
+            <h2>Documents Submitted</h2>
+            <p><b>" . htmlspecialchars($studentName) . "</b> (" . htmlspecialchars($studentID) . ") has uploaded their ID and registration form for verification.</p>
+            <p>Please log in to review.</p>
+        ";
+        $mail->send();
+        return true;
+    } catch (\Throwable $e) {
+        error_log("New documents mail error: " . $e->getMessage());
+        return false;
+    }
+}
+

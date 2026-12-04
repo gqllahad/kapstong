@@ -37,60 +37,24 @@ function updateClock() {
     el.innerText = now.toLocaleTimeString();
 }
 
-function showToast(message, isSuccess = true) {
-    const container = document.getElementById("toastContainer");
 
-    const toast = document.createElement("div");
-    toast.classList.add("toast", isSuccess ? "success" : "error");
+function parseScan(text, rfid) {
+    const t = text.trim();
+    const time = new Date().toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" });
 
-    const icon = document.createElement("div");
-    icon.classList.add("toast-icon");
-    icon.textContent = isSuccess ? "✓" : "!";
-    
-    const text = document.createElement("div");
-    text.classList.add("toast-message");
-    text.textContent = message;
+    if (/^TIME IN SUCCESS/i.test(t)) return ["in", { time, late: /\(late\)/i.test(t) }];
 
-    toast.appendChild(icon);
-    toast.appendChild(text);
-    container.appendChild(toast);
+    const out = t.match(/^TIME OUT SUCCESS \(([\d.]+) hrs\)/i);
+    if (out) {
+        const mins = Math.round(parseFloat(out[1]) * 60);
+        return ["out", { time, duration: `${Math.floor(mins / 60)}h ${mins % 60}m` }];
+    }
 
-    setTimeout(() => {
-        toast.style.opacity = "0";
-        toast.style.transform = "translateX(-20px)";
-        toast.style.transition = "0.3s ease";
+    if (/LUNCH BREAK STARTED/i.test(t)) return ["lunch", { time }];
+    if (/RETURNED FROM LUNCH/i.test(t)) return ["back", { time }];
+    if (/not registered/i.test(t))      return ["unknown", { id: rfid }];
 
-        setTimeout(() => toast.remove(), 300);
-    }, 2500);
-}
-
-// function showModal(message, isSuccess = true) {
-//     const modal = document.getElementById("statusModal");
-//     const text = document.getElementById("modalText");
-//     const icon = document.getElementById("modalIcon");
-
-//     text.innerText = message;
-//     if (isSuccess) {
-//         icon.innerText = "✅";
-//         text.style.color = "#00a86b";
-//     } else {
-//         icon.innerText = "⚠️";
-//         text.style.color = "#e63946";
-//     }
-
-//     modal.classList.add("show");
-
-//     setTimeout(closeModal, 2200);
-// }
-
-function closeModal() {
-    document.getElementById("statusModal").classList.add("hide");
-
-    setTimeout(() => {document.getElementById("statusModal").classList.remove("show")
-        document.getElementById("statusModal").classList.remove("hide")
-    } , 100);
-    input.value = "";
-    input.focus();
+    return ["error", { message: t }];
 }
 
 
@@ -113,6 +77,23 @@ function loadAttendance() {
                 month: 'long',
                 day: 'numeric'
             });
+
+            if (!data.length) {
+                document.getElementById("attendanceTable").innerHTML = `
+                    <div class="attendance-topbar">
+                        <div class="attendance-day">
+                            <i class='bx bx-calendar'></i>
+                            <span>${formattedDate}</span>
+                        </div>
+                    </div>
+                    <div class="empty-state">
+                        <i class='bx bx-user-x'></i>
+                        <h3>No students present yet</h3>
+                        <p>Attendance will appear here once someone times in.</p>
+                    </div>
+                `;
+                return;
+            }
 
             let html = `
 
@@ -272,27 +253,20 @@ input.addEventListener("input", function () {
             isSubmitting = true;
             lastScanTime = now;
 
-            fetch("rfid_login.php", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded"
-                },
-                body: "rfid=" + encodeURIComponent(rfid)
+           fetch("rfid_login.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "rfid=" + encodeURIComponent(rfid)
 })
 .then(res => res.text())
-.then(data => {
-
-    const isSuccess = /SUCCESS|LUNCH BREAK STARTED|RETURNED FROM LUNCH/.test(data);
-
-    showToast(data, isSuccess);
-
+.then(text => {
+    const [type, data] = parseScan(text, rfid);
+    showRfidToast(type, data);
+})
+.catch(() => showRfidToast("error", { message: "Server error. Try again." }))
+.finally(() => {
     input.value = "";
     input.focus();
-
-    isSubmitting = false;
-})
-.catch(err => {
-    showToast("Server error. Try again.", false);
     isSubmitting = false;
 });
         }
@@ -314,7 +288,6 @@ function toggleDashboard() {
         emergency.style.display = "flex";
         manual.style.display = "flex";
         // Incpanel.style.display = ""; 
-        loadAttendance();
        loadAttendance();
         // loadIncompleteLogs();
         attendanceInterval = setInterval(() => {

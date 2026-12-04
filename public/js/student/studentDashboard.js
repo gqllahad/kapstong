@@ -146,6 +146,13 @@ let selectedFile = null;
 const reportFileInput = document.getElementById("reportFile");
 const submitReports = document.getElementById("submit-report");
 
+const uploadForm = document.querySelector('#uploadModal .modal-form');
+const uploadBtn = uploadForm.querySelector('.btn-upload');
+const cancelBtn = document.getElementById('cancelUploadModal');
+
+const saveBtn = document.getElementById('saveBtn');
+let confirmed = false;
+
 // unverified
 
 // functions
@@ -424,7 +431,7 @@ function handleFilePreview(inputElem, previewElem) {
                     background:rgba(255,255,255,0.05);
                     border-radius:10px;
                 ">
-                    <i style="font-size:40px;">📄</i>
+                    <i style="font-size:40px;"></i>
                     <p style="margin:0;color:#cbd5e1;">
                         ${file.name}
                     </p>
@@ -452,16 +459,19 @@ function showResponseModal(message, type = 'success') {
 
     msg.innerText = message;
     
-    modal.classList.remove("show");
+    modal.classList.remove("show", "success", "error");
+    modal.classList.add(type);
 
     void modal.offsetWidth;
 
     setTimeout(() => {
         modal.classList.add("show");
+        overlay.classList.add("show");
     }, 10);
 
     setTimeout(() => {
         closeResponseModal();
+        overlay.classList.remove("show");
     }, 2000);
 }
 
@@ -1135,6 +1145,7 @@ function loadStudentProgressChart(studentID) {
 function closeResponseModal() {
     const modal = document.getElementById("responseModal");
     modal.classList.remove("show");
+    overlay.classList.remove("show");
 }
 
 function togglePassword(inputId, icon) {
@@ -1514,32 +1525,77 @@ editInfo.addEventListener('click', () => {
     overlay.classList.add('show');
     editModal.classList.add('show');
 
-     initialFormData = new FormData(editForm);
+    initialFormData = new FormData(editForm);
+    saveBtn.disabled = true;
 
 });
 
-editForm.addEventListener('submit', function (e) {
-    let currentFormData = new FormData(editForm);
+// editForm.addEventListener('submit', function (e) {
+//     let currentFormData = new FormData(editForm);
+
+//     let changed = false;
+
+//     for (let [key, value] of currentFormData.entries()) {
+//         if (value !== initialFormData.get(key)) {
+//             changed = true;
+//             break;
+//         }
+//     }
+
+//     if (!changed) {
+//         showToast("No changes were made.", "warning");
+//         e.preventDefault();
+//         return;
+//     }
+
+//     const confirmSave = confirm("Are you sure you want to save changes?");
+//     if (!confirmSave) {
+//         e.preventDefault();
+//     }
+// });
+
+function hasChanges() {
+    for (const [key, value] of new FormData(editForm).entries()) {
+        if (value !== initialFormData.get(key)) return true;
+    }
+    return false;
+}
+
+function updateSaveState() {
+    saveBtn.disabled = !hasChanges();
+}
+
+editForm.addEventListener('input', updateSaveState);
+editForm.addEventListener('change', updateSaveState);
+
+editForm.addEventListener('submit', async function (e) {
+    if (confirmed) return;
+    e.preventDefault();
+    
 
     let changed = false;
-
-    for (let [key, value] of currentFormData.entries()) {
-        if (value !== initialFormData.get(key)) {
-            changed = true;
-            break;
-        }
+    for (let [key, value] of new FormData(editForm).entries()) {
+        if (value !== initialFormData.get(key)) { changed = true; break; }
     }
 
     if (!changed) {
         showToast("No changes were made.", "warning");
-        e.preventDefault();
         return;
     }
 
-    const confirmSave = confirm("Are you sure you want to save changes?");
-    if (!confirmSave) {
-        e.preventDefault();
-    }
+    const ok = await showConfirm("Are you sure you want to save changes?", "Save");
+    if (!ok) return;
+
+    confirmed = true;
+    saveBtn.classList.add('loading');
+    saveBtn.querySelector('.btn-text').textContent = 'Saving...';
+    editForm.requestSubmit(saveBtn); 
+});
+
+window.addEventListener('pageshow', () => {
+    confirmed = false;
+    saveBtn.classList.remove('loading');
+    saveBtn.querySelector('.btn-text').textContent = 'Save Changes';
 });
 
 document.addEventListener("DOMContentLoaded", function() {
@@ -1604,22 +1660,70 @@ changeFilesBtn?.addEventListener('click', () => {
     previewFilesModal.classList.remove('show'); 
 });
 
-removeFilesBtn?.addEventListener('click', () => {
-    const confirmDelete = confirm("Are you sure you want to remove your uploaded documents?");
-    if (!confirmDelete) return;
+uploadForm.addEventListener('submit', () => {
+  uploadBtn.classList.add('loading');
+  uploadBtn.querySelector('.btn-text').textContent = 'Uploading...';
+  cancelBtn.classList.add('disabled');
+});
+
+window.addEventListener('pageshow', () => {
+  uploadBtn.classList.remove('loading');
+  uploadBtn.querySelector('.btn-text').textContent = 'Upload';
+  cancelBtn.classList.remove('disabled');
+});
+
+
+function showConfirm(message, okText = "Remove") {
+    return new Promise(resolve => {
+        const overlay = document.getElementById('confirmOverlay');
+        const okBtn = document.getElementById('confirmOk');
+        const cancelBtn = document.getElementById('confirmCancel');
+
+        document.getElementById('confirmText').innerText = message;
+        okBtn.innerText = okText;
+        overlay.classList.add('show');
+
+        const done = result => {
+            overlay.classList.remove('show');
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            resolve(result);
+        };
+        const onOk = () => done(true);
+        const onCancel = () => done(false);
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+    });
+}
+
+removeFilesBtn?.addEventListener('click', async () => {
+    const ok = await showConfirm("Remove your uploaded documents?");
+    if (!ok) return;
 
     fetch("delete_documents_action.php", { method: "POST" })
         .then(res => res.text())
         .then(() => {
-            
-            overlay.classList.remove('show');
-        uploadModal.classList.remove('show');
-            // window.location.reload();
-
-        
+            previewFilesModal.classList.remove('show');
+            window.location.reload();
         })
         .catch(err => console.error(err));
 });
+// removeFilesBtn?.addEventListener('click', () => {
+//     const confirmDelete = confirm("Are you sure you want to remove your uploaded documents?");
+//     if (!confirmDelete) return;
+
+//     fetch("delete_documents_action.php", { method: "POST" })
+//         .then(res => res.text())
+//         .then(() => {
+            
+//             previewFilesModal.classList.remove('show');
+//             window.location.reload();
+
+        
+//         })
+//         .catch(err => console.error(err));
+// });
 
 closeModalBtn.addEventListener('click', () => {
     overlay.classList.remove('show');

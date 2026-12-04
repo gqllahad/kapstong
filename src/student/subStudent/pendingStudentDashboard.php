@@ -117,6 +117,19 @@ foreach ($nameParts as $part) {
                 </div>
             </div>
 
+            <!-- confirm modal -->
+             <div class="confirm-overlay" id="confirmOverlay">
+                    <div class="confirm-box">
+                        <p id="confirmText"></p>
+                        <div class="confirm-actions">
+                            <button type="button" id="confirmCancel">Cancel</button>
+                            <button type="button" id="confirmOk">Remove</button>
+                        </div>
+                    </div>
+                </div>
+
+  
+
             <!-- profile modal -->
             <div class="profile-modal" id="profilePendingModal">
                 <div class="modal-header">
@@ -225,7 +238,7 @@ foreach ($nameParts as $part) {
                         <?php endif; ?>
                     </div>
 
-                    <div class="unverified-card unverified-notifications-card">
+                    <!-- <div class="unverified-card unverified-notifications-card">
                         <h3>Announcements</h3>
                         <p>No new messages.</p>
                     </div>
@@ -233,7 +246,7 @@ foreach ($nameParts as $part) {
                     <div class="unverified-card tips-card">
                         <h3>Need Help?</h3>
                         <p>If you need assistance, contact your OJT coordinator or click <a href="support.php">here</a>.</p>
-                    </div>
+                    </div> -->
                 </div>
 
                 <!-- edit info modal  -->
@@ -322,7 +335,10 @@ foreach ($nameParts as $part) {
                         <!-- Actions -->
                         <div class="modal-actions">                 
                             <button type="button" id="cancelEditModal" class="btn-edit">Cancel</button>
-                             <button type="submit" class="btn-upload" name="editInfoStudent">Save Changes</button>
+                             <button type="submit" class="btn-upload" name="editInfoStudent" id="saveBtn">
+                                <span class="btn-text">Save Changes</span>
+                                <span class="spinner"></span>
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -351,7 +367,7 @@ foreach ($nameParts as $part) {
                         <div class="form-group">
                             <div class="info-card">
                                 <div class="card-header" onclick="toggleSection(this)">
-                                    <h4>Registration Form</h4>
+                                    <h4>Memorandum of Agreement (Softcopy)</h4>
                                     <span class="arrow">▼</span>
                                 </div>
                                 <div class="card-body">
@@ -363,7 +379,10 @@ foreach ($nameParts as $part) {
                     </div>
 
                         <div class="modal-actions">
-                            <button type="submit" class="btn-upload" name="submitDocuments">Upload</button>
+                            <button type="submit" class="btn-upload" name="submitDocuments">
+                                <span class="btn-text">Upload</span>
+                                <span class="spinner"></span>
+                            </button>
                             <button type="button" id="cancelUploadModal" class="btn-edit">Cancel</button>
                         </div>
                     </form>
@@ -398,7 +417,7 @@ foreach ($nameParts as $part) {
                                     ?>
 
                                     <div class="file-name-box">
-                                        <p class="file-title">🪪 Student ID</p>
+                                        <p class="file-title"> Student ID</p>
                                         <p class="file-name"><?php echo $file; ?></p>
 
                                         <a href="<?php echo $filePath; ?>" target="_blank" class="file-open">
@@ -414,7 +433,7 @@ foreach ($nameParts as $part) {
 
                         <div class="document-item">
                             <div class="doc-info">
-                                <p><strong>Registration Form:</strong></p>
+                                <p><strong>Memorandum of Agreement:</strong></p>
                                 <?php if (empty($documents['regFormUpload'])): ?>
                                     <span class="status missing">File Missing..</span>
                                 <?php elseif ($documents['status'] === 'PENDING'): ?>
@@ -433,7 +452,7 @@ foreach ($nameParts as $part) {
                                         ?>
 
                                         <div class="file-name-box">
-                                            <p class="file-title">📄 Registration Form</p>
+                                            <p class="file-title"> Memorandum of Agreement</p>
                                             <p class="file-name"><?php echo $file; ?></p>
 
                                             <a href="<?php echo $filePath; ?>" target="_blank" class="file-open">
@@ -557,7 +576,7 @@ foreach ($nameParts as $part) {
                             </div>
 
                             <div class="doc-card">
-                                <p><strong>Registration Form</strong></p>
+                                <p><strong>Memorandum of Agreement</strong></p>
 
                                 <?php if (!empty($documents['regFormUpload'])): ?>
                                     <button class="btn-preview"
@@ -704,8 +723,8 @@ foreach ($nameParts as $part) {
 
     foreach ($messages as $msgKey) {
         if (isset($_SESSION[$msgKey])) {
-            $message = $_SESSION[$msgKey];
-            echo "<script>showResponseModal(`$message`);</script>";
+            $type = str_ends_with($msgKey, '_error') ? 'error' : 'success';
+            echo "<script>showResponseModal(" . json_encode($_SESSION[$msgKey]) . ", '$type');</script>";
             unset($_SESSION[$msgKey]);
         }
     }

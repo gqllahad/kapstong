@@ -4,6 +4,7 @@ session_start();
 require_once("../../auth/student_auth.php");
 require_once("../../Shared/kapstongConnection.php");
 require_once("../../Shared/functions.php");
+require_once("../../Mail/mailer.php");
 
 if (!isset($_SESSION['studentID'])) {
     header("Location: ../../loginPhase.php?error=Unauthorized");
@@ -24,22 +25,31 @@ if (isset($_POST['submitDocuments'])) {
     $regFile = $_FILES['regFormUpload'];
 
     $allowedTypes = [
-    'image/jpeg',
-    'image/png',
-    'application/pdf',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-];
+        'image/jpeg',
+        'image/png',
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+
+    $existing = getStudentDocuments($conn, $studentID);
+    $idName   = $existing['idUpload'] ?? null;
+    $regName  = $existing['regFormUpload'] ?? null;
+
+    $hasId  = $idFile['error'] === UPLOAD_ERR_OK || !empty($idName);
+    $hasReg = $regFile['error'] === UPLOAD_ERR_OK || !empty($regName);
+
+    if (!$hasId || !$hasReg) {
+        $_SESSION['upload_error'] = "Please upload both ID and registration form.";
+        header("Location: pendingStudentDashboard.php");
+        exit();
+    }
 
     $uploadDir = "../../../uploads/student_uploads/$studentID/";
 
     if (!is_dir($uploadDir)) {
         mkdir($uploadDir, 0777, true);
     }
-
-    $existing = getStudentDocuments($conn, $studentID);
-    $idName = $existing['idUpload'] ?? null;
-    $regName = $existing['regFormUpload'] ?? null;
 
     if (isset($_FILES['idUpload']) && $_FILES['idUpload']['error'] !== 4) {
         $idFile = $_FILES['idUpload'];
@@ -66,7 +76,7 @@ if (isset($_POST['submitDocuments'])) {
     if ($existing) {
         $stmt = $conn->prepare("
             UPDATE student_documents 
-            SET idUpload=?, regFormUpload=?, status='PENDING' 
+            SET idUpload=?, regFormUpload=?, status='PENDING', uploaded_at=NOW()
             WHERE studentID=?
         ");
         $stmt->bind_param("sss", $idName, $regName, $studentID);
@@ -91,6 +101,16 @@ if (isset($_POST['submitDocuments'])) {
     $verifyStmt->execute();
 
     $_SESSION['isVerified'] = 'PENDING';
+
+    $nameStmt = $conn->prepare("SELECT name FROM ojtstudent WHERE studentID = ?");
+    $nameStmt->bind_param("s", $studentID);
+    $nameStmt->execute();
+    $studentName = $nameStmt->get_result()->fetch_assoc()['name'] ?? $studentID;
+
+    $adminRes = $conn->query("SELECT email FROM users WHERE role = 'admin'");
+    while ($a = $adminRes->fetch_assoc()) {
+        sendNewDocumentsEmail($a['email'], $studentName, $studentID);
+    }
 
     $ip = getUserIP();
 

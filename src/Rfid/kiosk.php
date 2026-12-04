@@ -13,7 +13,9 @@ if (getKioskID($conn) === null) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OJT Attendance</title>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../../public/css/rfid/rfidPhase2.css">
+    <link rel="stylesheet" href="../../public/css/rfid/toast.css">
 </head>
 <body>
 <div class="container">
@@ -26,6 +28,7 @@ if (getKioskID($conn) === null) {
     <div class="clock" id="clock"></div>
 </div>
 <div id="toastContainer"></div>
+ <script src="../../public/js/toast.js"></script>
 <script src="../../public/js/kiosk.js"></script>
 </body>
 </html>

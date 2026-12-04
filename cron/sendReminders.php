@@ -6,6 +6,7 @@ if (php_sapi_name() !== 'cli') {
 
 require_once __DIR__ . '/src/Shared/config.php';  
 require_once __DIR__ . '/src/Shared/functions.php';
+require_once __DIR__ . '/src/Mail/mailer.php';
 
 function alreadySent($conn, $studentID, $type, $refID, $days)
 {
@@ -28,7 +29,17 @@ function logSent($conn, $studentID, $type, $refID)
 
 function sendReminderEmail($to, $name, $subject, $body)
 {
-    // 
+    try {
+        $mail = createMailer();
+        $mail->addAddress($to, $name);
+        $mail->Subject = $subject;
+        $mail->Body = nl2br(htmlspecialchars($body));
+        $mail->send();
+        return true;
+    } catch (\Throwable $e) {
+        error_log("Reminder mail error: " . $e->getMessage());
+        return false;
+    }
 }
 
 $res = $conn->query("
@@ -81,4 +92,40 @@ while ($r = $res->fetch_assoc()) {
         "We haven't seen you in a while",
         "Hi {$r['name']}, you have no attendance recorded in the last 5 days. Please coordinate with your supervisor.");
     if ($ok) logSent($conn, $r['studentID'], 'INACTIVE_ATTENDANCE', null);
+}
+
+
+$admins = [];
+$res = $conn->query("SELECT email FROM users WHERE role = 'admin'");
+while ($r = $res->fetch_assoc()) $admins[] = $r['email'];
+
+foreach ([[3, 'PENDING_DOCS_3D'], [5, 'PENDING_DOCS_5D']] as [$days, $type]) {
+    $stmt = $conn->prepare("
+        SELECT d.studentID, s.name AS fullName, d.uploaded_at AS submitted_at,
+               UNIX_TIMESTAMP(d.uploaded_at) AS refID
+        FROM student_documents d
+        INNER JOIN ojtstudent s ON s.studentID = d.studentID
+        INNER JOIN users u ON u.studentID = d.studentID
+        WHERE d.status = 'PENDING'
+          AND u.isVerified = 'PENDING'
+          AND d.uploaded_at <= NOW() - INTERVAL ? DAY
+    ");
+    $stmt->bind_param("i", $days);
+    $stmt->execute();
+
+    $due = [];
+    foreach ($stmt->get_result() as $r) {
+        if (alreadySent($conn, $r['studentID'], $type, (int)$r['refID'], 30)) continue;
+        $due[] = $r;
+    }
+    if (!$due || !$admins) continue;
+
+    $ok = false;
+    foreach ($admins as $email) {
+        $ok = sendPendingReminderEmail($email, $due, $days) || $ok;
+    }
+
+    if ($ok) {
+        foreach ($due as $r) logSent($conn, $r['studentID'], $type, (int)$r['refID']);
+    }
 }

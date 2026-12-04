@@ -59,10 +59,9 @@ $roleIcon = $isAdmin ? 'bx-shield-quarter' : 'bx-user-check';
     <title>OJT Attendance</title>
     <link rel="icon" type="image/png" href="../../public/kapstongImage/Graduate Colleges Science Seal.png">
      <link rel="stylesheet" href="../../public/css/rfid/rfidPhase2.css" />
-     <link
-  href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css'
-  rel='stylesheet'
->
+     <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+     
+    <link rel="stylesheet" href="../../public/css/rfid/toast.css">
      <meta name="description" content="Kapstong for you and me!" />
 </head>
 
@@ -485,6 +484,7 @@ $roleIcon = $isAdmin ? 'bx-shield-quarter' : 'bx-user-check';
 
 <!-- scroipts -->
 <script>const IS_ADMIN = <?= $isAdmin ? 'true' : 'false' ?>;</script>
+<script src="../../public/js/toast.js"></script>
 <script src="../../public/js/rfidPhase.js"></script>
 
 </body>

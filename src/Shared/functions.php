@@ -2946,7 +2946,7 @@ function generateCertificatePdf($conn, $studentName, $studentID, $courseName = '
     $end   = $fmt($prog['ojt_end_date'] ?? null);
     $sem   = $prog['semester'] ?? '';
 
-    // TODO: load from your DB
+    // TODO: load from DB
     $supervisorName  = '';
     $sv = $conn->prepare("
         SELECT u.name FROM final_evaluation fe

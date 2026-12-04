@@ -2,6 +2,7 @@
 session_start();
 require_once("../../auth/student_auth.php");
 require_once("../../Shared/kapstongConnection.php");
+require_once("../../Shared/functions.php");
 
 if (!isset($_POST['editInfoStudent'])) {
     header("Location: pendingStudentDashboard.php");
@@ -103,8 +104,8 @@ if (!empty($fields)) {
     $target_id = $studentID;
 
     $act_log->bind_param(
-        "isssssss",
-        $userID,
+        "ssssssss",
+        $studentID,  
         $role,
         $action,
         $module,

@@ -142,7 +142,7 @@ if ($row = $result->fetch_assoc()) {
                     <!-- Registration Form -->
                     <div class="doc-card">
                         <div class="doc-header">
-                            <span class="doc-title">Registration Form</span>
+                            <span class="doc-title">Memorandum of Agreement</span>
                         </div>
 
                         <?php if (!empty($row['regFormUpload'])): ?>

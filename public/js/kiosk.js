@@ -1,22 +1,32 @@
+
+function parseScan(text, rfid) {
+  const t = text.trim();
+  const time = new Date().toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" });
+
+  if (/^TIME IN SUCCESS/i.test(t)) return ["in", { time, late: /\(late\)/i.test(t) }];
+
+  const out = t.match(/^TIME OUT SUCCESS \(([\d.]+) hrs\)/i);
+  if (out) {
+    const mins = Math.round(parseFloat(out[1]) * 60);
+    return ["out", { time, duration: `${Math.floor(mins / 60)}h ${mins % 60}m` }];
+  }
+
+  if (/LUNCH BREAK STARTED/i.test(t)) return ["lunch", { time }];
+  if (/RETURNED FROM LUNCH/i.test(t)) return ["back", { time }];
+  if (/not registered/i.test(t))      return ["unknown", { id: rfid }];
+
+  return ["error", { message: t }];
+}
+
 const input = document.getElementById("rfidInput");
 let timer = null, isSubmitting = false, lastScan = 0;
-
-function showToast(message, ok = true) {
-    const box = document.getElementById("toastContainer");
-    const t = document.createElement("div");
-    t.classList.add("toast", ok ? "success" : "error");
-    t.innerHTML = `<div class="toast-icon">${ok ? "✓" : "!"}</div><div class="toast-message"></div>`;
-    t.querySelector(".toast-message").textContent = message;
-    box.appendChild(t);
-    setTimeout(() => t.remove(), 3500);
-}
 
 function updateClock() {
     document.getElementById("clock").innerText = new Date().toLocaleTimeString();
 }
+
 setInterval(updateClock, 1000); updateClock();
 
-// keep the cursor in the scan box, since the reader types into whatever has focus
 input.focus();
 input.addEventListener("blur", () => setTimeout(() => input.focus(), 50));
 
@@ -41,10 +51,10 @@ function submitTap() {
     })
     .then(text => {
         if (text.trim().startsWith("<")) throw new Error("Device not authorized");
-        const ok = /SUCCESS|LUNCH BREAK STARTED|RETURNED FROM LUNCH/.test(text);
-        showToast(text, ok);
+        const [type, data] = parseScan(text, rfid);
+        showRfidToast(type, data);
     })
-    .catch(err => showToast(err.message || "Server error. Try again.", false))
+    .catch(err => showRfidToast("error", { message: err.message || "Server error. Try again." }))
     .finally(() => { isSubmitting = false; input.focus(); });
 }
 
